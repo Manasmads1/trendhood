@@ -3,14 +3,14 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowDownRight, ArrowUpRight, Menu, MoveRight, Sparkles } from 'lucide-react';
-import { products } from '@/lib/products';
+import type { Product } from '@/lib/products';
 import { ProductCard } from './product-card';
 import { Catalog } from './catalog';
 import { Footer, TrustBand } from './footer';
 import { BrandLogo } from './brand-logo';
 import { CategoryRail, CommerceStrip, LovedByEdit, ShopByMoment, SupportIsland } from './indian-commerce-ui';
 
-export function HomePage() {
+export function HomePage({ products }: { products: Product[] }) {
   return <div className="studio-page">
     <header className="studio-header" data-reveal="header">
       <Link href="/" className="studio-logo focus-ring motion-link"><BrandLogo /></Link>

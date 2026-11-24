@@ -24,9 +24,11 @@ import {
 import { BrandLogo } from '@/components/brand-logo';
 import { categories, products as catalogue, type Category, type Product } from '@/lib/products';
 import { formatINR } from '@/lib/config';
+import { getSupabaseBrowser, supabaseBrowserConfigured } from '@/lib/supabase-browser';
 
 type AdminOrder = {
   id: string;
+  orderNumber?: string;
   name: string;
   item: string;
   amount: number;
@@ -80,6 +82,12 @@ function toneClass(tone: AdminOrder['tone']) {
 export function AdminStudio() {
   const [productList, setProductList] = useState<Product[]>(catalogue);
   const [orders, setOrders] = useState<AdminOrder[]>(seedOrders);
+  const [accessToken, setAccessToken] = useState('');
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [authError, setAuthError] = useState('');
+  const [sharedMode, setSharedMode] = useState(false);
+  const [loadingSharedData, setLoadingSharedData] = useState(false);
   const [draft, setDraft] = useState<ProductDraft>(emptyDraft);
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
   const [editingOrderId, setEditingOrderId] = useState<string | null>(null);
@@ -87,6 +95,24 @@ export function AdminStudio() {
   const [orderFilter, setOrderFilter] = useState('All');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [notice, setNotice] = useState('');
+
+  useEffect(() => {
+    const supabase = getSupabaseBrowser();
+    if (!supabase) return;
+    supabase.auth.getSession().then(({ data }) => {
+      const token = data.session?.access_token ?? '';
+      if (token) {
+        setAccessToken(token);
+        setSharedMode(true);
+      }
+    });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      const token = session?.access_token ?? '';
+      setAccessToken(token);
+      setSharedMode(Boolean(token));
+    });
+    return () => listener.subscription.unsubscribe();
+  }, []);
 
   useEffect(() => {
     try {
@@ -100,12 +126,30 @@ export function AdminStudio() {
   }, []);
 
   useEffect(() => {
-    window.localStorage.setItem('trendhood-admin-products', JSON.stringify(productList));
-  }, [productList]);
+    if (!accessToken) return;
+    setLoadingSharedData(true);
+    const headers = { Authorization: `Bearer ${accessToken}` };
+    Promise.all([fetch('/api/admin/products', { headers }), fetch('/api/admin/orders', { headers })])
+      .then(async ([productsResponse, ordersResponse]) => {
+        if (!productsResponse.ok || !ordersResponse.ok) throw new Error((await productsResponse.json()).error ?? 'Could not load shared data.');
+        const [productResult, orderResult] = await Promise.all([productsResponse.json(), ordersResponse.json()]);
+        setProductList(productResult.products);
+        setOrders(orderResult.orders);
+        showNotice('Shared catalogue and orders loaded.');
+      })
+      .catch((error: Error) => setAuthError(error.message))
+      .finally(() => setLoadingSharedData(false));
+  }, [accessToken]);
 
   useEffect(() => {
+    if (sharedMode) return;
+    window.localStorage.setItem('trendhood-admin-products', JSON.stringify(productList));
+  }, [productList, sharedMode]);
+
+  useEffect(() => {
+    if (sharedMode) return;
     window.localStorage.setItem('trendhood-admin-orders', JSON.stringify(orders));
-  }, [orders]);
+  }, [orders, sharedMode]);
 
   useEffect(() => {
     if (!notice) return;
@@ -119,6 +163,24 @@ export function AdminStudio() {
 
   const showNotice = (message: string) => setNotice(message);
 
+  const signIn = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const supabase = getSupabaseBrowser();
+    if (!supabase) return;
+    setAuthError('');
+    const { error } = await supabase.auth.signInWithPassword({ email: authEmail, password: authPassword });
+    if (error) setAuthError(error.message);
+    else { setAuthPassword(''); showNotice('Signed in to shared owner storage.'); }
+  };
+
+  const signOut = async () => {
+    const supabase = getSupabaseBrowser();
+    await supabase?.auth.signOut();
+    setAccessToken('');
+    setSharedMode(false);
+    showNotice('Signed out. The studio is back in local preview mode.');
+  };
+
   const openAddProduct = () => {
     setEditingProductId(null);
     setDraft(emptyDraft);
@@ -131,7 +193,7 @@ export function AdminStudio() {
     document.getElementById('product-editor')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
 
-  const saveProduct = (event: React.FormEvent<HTMLFormElement>) => {
+  const saveProduct = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const title = draft.title.trim();
     const price = Math.round(Number(draft.price) * 100);
@@ -152,24 +214,49 @@ export function AdminStudio() {
       stockStatus: draft.stockStatus,
       createdAt: editingProductId ? productList.find((item) => item.id === editingProductId)?.createdAt ?? new Date().toISOString() : new Date().toISOString(),
     };
-    setProductList((current) => editingProductId ? current.map((item) => item.id === editingProductId ? { ...item, ...product } : item) : [product, ...current]);
+    if (sharedMode) {
+      const response = await fetch(editingProductId ? `/api/admin/products/${editingProductId}` : '/api/admin/products', { method: editingProductId ? 'PATCH' : 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` }, body: JSON.stringify({ ...product, originalPrice: product.originalPrice ?? null }) });
+      const result = await response.json();
+      if (!response.ok) { showNotice(result.error ?? 'Could not save product.'); return; }
+      setProductList((current) => editingProductId ? current.map((item) => item.id === editingProductId ? result.product : item) : [result.product, ...current]);
+    } else {
+      setProductList((current) => editingProductId ? current.map((item) => item.id === editingProductId ? { ...item, ...product } : item) : [product, ...current]);
+    }
     setDraft(emptyDraft);
     setEditingProductId(null);
-    showNotice(editingProductId ? 'Product updated in this admin browser.' : 'Product added to this admin browser.');
+    showNotice(editingProductId ? 'Product updated for the storefront.' : 'Product added to the storefront.');
   };
 
-  const deleteProduct = (product: Product) => {
+  const deleteProduct = async (product: Product) => {
     if (!window.confirm(`Remove ${product.title} from the admin catalogue?`)) return;
+    if (sharedMode) {
+      const response = await fetch(`/api/admin/products/${product.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${accessToken}` } });
+      if (!response.ok) { showNotice('Could not archive this product.'); return; }
+    }
     setProductList((current) => current.filter((item) => item.id !== product.id));
-    showNotice('Product removed from the admin catalogue.');
+    showNotice('Product archived from the storefront.');
   };
 
-  const toggleStock = (product: Product) => {
-    setProductList((current) => current.map((item) => item.id === product.id ? { ...item, stockStatus: item.stockStatus === 'in_stock' ? 'out_of_stock' : 'in_stock' } : item));
+  const toggleStock = async (product: Product) => {
+    const nextStockStatus = product.stockStatus === 'in_stock' ? 'out_of_stock' : 'in_stock';
+    if (sharedMode) {
+      const response = await fetch(`/api/admin/products/${product.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` }, body: JSON.stringify({ stockStatus: nextStockStatus }) });
+      if (!response.ok) { showNotice('Could not update stock status.'); return; }
+    }
+    setProductList((current) => current.map((item) => item.id === product.id ? { ...item, stockStatus: nextStockStatus } : item));
     showNotice(`${product.title} stock status updated.`);
   };
 
-  const updateOrder = (id: string, status: string, tone: AdminOrder['tone']) => {
+  const updateOrder = async (id: string, status: string, tone: AdminOrder['tone']) => {
+    if (sharedMode) {
+      const response = await fetch('/api/admin/orders', { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` }, body: JSON.stringify({ id, status }) });
+      const result = await response.json();
+      if (!response.ok) { showNotice(result.error ?? 'Could not update order.'); return; }
+      setOrders((current) => current.map((order) => order.id === id ? result.order : order));
+      setEditingOrderId(null);
+      showNotice('Order status updated across the store.');
+      return;
+    }
     setOrders((current) => current.map((order) => order.id === id ? { ...order, status, tone } : order));
     setEditingOrderId(null);
     showNotice('Order status updated in this admin browser.');
@@ -199,7 +286,7 @@ export function AdminStudio() {
       </nav>
       <div className="absolute inset-x-6 bottom-6 border-t border-white/10 pt-5">
         <div className="flex items-center gap-3 text-xs text-[#b7aea5]"><span className="grid h-8 w-8 place-items-center rounded-full bg-[#ff5400] font-bold">SB</span><span>Soni Bala<br /><small className="text-[#817970]">Administrator</small></span></div>
-        <button onClick={() => showNotice('You are already in the owner studio preview.')} className="mt-5 flex items-center gap-2 text-xs text-[#9f968d]"><LogOut size={14} /> Log out</button>
+        <button onClick={sharedMode ? signOut : () => showNotice('You are already in the owner studio preview.')} className="mt-5 flex items-center gap-2 text-xs text-[#9f968d]"><LogOut size={14} /> {sharedMode ? 'Log out' : 'Local preview'}</button>
       </div>
     </aside>
 
@@ -209,7 +296,9 @@ export function AdminStudio() {
       </header>
 
       <div id="overview" className="px-5 py-8 md:px-10 md:py-10">
-        <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><p className="eyebrow">Store pulse</p><h2 className="display mt-2 text-4xl">Everything in one place.</h2></div><p className="max-w-[320px] text-xs leading-relaxed text-[#71665f]">This owner studio now supports local product and order editing. Connect Supabase for shared, authenticated persistence across devices.</p></div>
+        <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><p className="eyebrow">Store pulse</p><h2 className="display mt-2 text-4xl">Everything in one place.</h2></div><p className="max-w-[320px] text-xs leading-relaxed text-[#71665f]">{sharedMode ? 'You are editing the live catalogue and order queue. Changes are shared through Supabase.' : 'Sign in below for shared, authenticated persistence. Local preview mode keeps this studio usable while access is being configured.'}</p></div>
+        {supabaseBrowserConfigured && !sharedMode && <form onSubmit={signIn} className="mb-8 grid gap-3 rounded-[20px] border border-[#ff5400]/25 bg-[#fff0ea] p-5 sm:grid-cols-[1fr_1fr_auto] sm:items-end"><Field label="Owner email"><input type="email" required value={authEmail} onChange={(event) => setAuthEmail(event.target.value)} placeholder="owner@trendhood.in" /></Field><Field label="Password"><input type="password" required value={authPassword} onChange={(event) => setAuthPassword(event.target.value)} placeholder="Supabase Auth password" /></Field><button className="rounded-full bg-[#171411] px-5 py-3 text-xs font-extrabold uppercase tracking-[.1em] text-white">Sign in to shared studio</button>{authError && <p className="text-xs text-[#ba3f00] sm:col-span-3">{authError}</p>}</form>}
+        {loadingSharedData && <p className="mb-5 rounded-full bg-[#dde5d9] px-4 py-3 text-center text-xs font-bold text-[#51604a]">Loading shared catalogue and orders…</p>}
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><Stat icon={ShoppingBag} label="Total products" value={String(productList.length)} detail="Across the edit" /><Stat icon={Package} label="In stock" value={String(inStock)} detail={`${productList.length - inStock} need attention`} accent="sage" /><Stat icon={CircleDollarSign} label="Open orders" value={String(orders.length)} detail="Orders in this browser" accent="clay" /><Stat icon={ShieldCheck} label="UPI to review" value={String(orders.filter((order) => order.method === 'UPI' && order.status.includes('submitted')).length)} detail="Manual verification needed" /></div>
 
         <div className="mt-8 grid gap-5 xl:grid-cols-[1.35fr_.65fr]">
@@ -240,7 +329,7 @@ function Field({ label, children, wide = false }: { label: string; children: Rea
 function OrderRow({ order, editing, onEdit, onSave }: { order: AdminOrder; editing: boolean; onEdit: () => void; onSave: (id: string, status: string, tone: AdminOrder['tone']) => void }) {
   const [status, setStatus] = useState(order.status);
   const [tone, setTone] = useState(order.tone);
-  return <div className="grid gap-3 rounded-[18px] border border-black/8 bg-[#fffaf6]/70 p-4 sm:grid-cols-[1.1fr_1.5fr_auto] sm:items-center"><div><p className="text-xs font-extrabold">{order.id}</p><p className="mt-1 text-[11px] text-[#8b7d75]">{order.name}</p></div><div><p className="text-sm font-bold">{order.item}</p><p className="mt-1 text-[11px] text-[#8b7d75]">{order.method} · {formatINR(order.amount)}</p></div><div className="flex flex-wrap items-center gap-2 sm:justify-end">{editing ? <><select value={status} onChange={(event) => setStatus(event.target.value)} className="rounded-full border border-black/10 bg-white px-3 py-2 text-[10px] font-bold"><option>Payment proof submitted</option><option>Payment verified</option><option>Order received</option><option>Shipped</option><option>Delivered</option><option>Cancelled</option></select><select value={tone} onChange={(event) => setTone(event.target.value as AdminOrder['tone'])} className="rounded-full border border-black/10 bg-white px-3 py-2 text-[10px] font-bold"><option value="clay">Attention</option><option value="sage">Positive</option><option value="ink">Neutral</option></select><button onClick={() => onSave(order.id, status, tone)} className="grid h-9 w-9 place-items-center rounded-full bg-[#171411] text-white" aria-label="Save order"><Save size={14} /></button></> : <><span className={`w-fit rounded-full px-3 py-1 text-[10px] font-bold ${toneClass(order.tone)}`}>{order.status}</span><button onClick={onEdit} className="grid h-8 w-8 place-items-center rounded-full border border-black/10 hover:border-[#ff5400] hover:text-[#ff5400]" aria-label={`Edit ${order.id}`}><Edit3 size={14} /></button></>}</div></div>;
+  return <div className="grid gap-3 rounded-[18px] border border-black/8 bg-[#fffaf6]/70 p-4 sm:grid-cols-[1.1fr_1.5fr_auto] sm:items-center"><div><p className="text-xs font-extrabold">{order.orderNumber ?? order.id}</p><p className="mt-1 text-[11px] text-[#8b7d75]">{order.name}</p></div><div><p className="text-sm font-bold">{order.item}</p><p className="mt-1 text-[11px] text-[#8b7d75]">{order.method} · {formatINR(order.amount)}</p></div><div className="flex flex-wrap items-center gap-2 sm:justify-end">{editing ? <><select value={status} onChange={(event) => setStatus(event.target.value)} className="rounded-full border border-black/10 bg-white px-3 py-2 text-[10px] font-bold"><option>Payment proof submitted</option><option>Payment verified</option><option>Order received</option><option>Shipped</option><option>Delivered</option><option>Cancelled</option></select><select value={tone} onChange={(event) => setTone(event.target.value as AdminOrder['tone'])} className="rounded-full border border-black/10 bg-white px-3 py-2 text-[10px] font-bold"><option value="clay">Attention</option><option value="sage">Positive</option><option value="ink">Neutral</option></select><button onClick={() => onSave(order.id, status, tone)} className="grid h-9 w-9 place-items-center rounded-full bg-[#171411] text-white" aria-label="Save order"><Save size={14} /></button></> : <><span className={`w-fit rounded-full px-3 py-1 text-[10px] font-bold ${toneClass(order.tone)}`}>{order.status}</span><button onClick={onEdit} className="grid h-8 w-8 place-items-center rounded-full border border-black/10 hover:border-[#ff5400] hover:text-[#ff5400]" aria-label={`Edit ${order.orderNumber ?? order.id}`}><Edit3 size={14} /></button></>}</div></div>;
 }
 
 function Stat({ icon: Icon, label, value, detail, accent = 'terracotta' }: { icon: typeof Package; label: string; value: string; detail: string; accent?: string }) {

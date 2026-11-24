@@ -18,9 +18,9 @@
 
 ## Admin and data foundation
 
-- [ ] Admin routes use secure provider-backed authentication rather than client-side password comparison.
-- [ ] Admin overview provides product/order/payment summary cards from persisted data.
-- [ ] Admin product management supports create, edit, archive/delete-safe behavior, image upload/URL fallback, and stock toggling.
+- [x] Admin routes use secure Supabase Auth bearer sessions and `admin_profiles.is_admin` authorization rather than client-side password comparison; local preview mode remains available when no session is configured.
+- [x] Admin overview loads product and order summary data from Supabase for an approved admin session, with a local browser fallback for preview.
+- [ ] Admin product management supports create, edit, archive/delete-safe behavior, image upload/URL fallback, and stock toggling. Shared create/edit/archive/stock and URL fallback are delivered; direct image upload remains open.
 - [ ] Admin order management supports filtering/search, customer contact actions, CSV export, private screenshot viewing, payment verification/rejection, and status history.
 - [x] Supabase migration creates products, orders, admin profiles/roles, status history, payment verification records, store settings, RLS policies, storage buckets, and concurrency-safe order IDs.
 

@@ -8,7 +8,7 @@ import { ArrowLeft, Check, ChevronRight, MapPin, ShieldCheck, Smartphone } from 
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { products } from '@/lib/products';
+import { products as fallbackProducts, type Product } from '@/lib/products';
 import { formatINR, storeConfig } from '@/lib/config';
 
 const phoneSchema = z.string().trim().regex(/^(?:\+91[- ]?)?[6-9]\d{9}$/, 'Enter a valid 10-digit Indian mobile number');
@@ -38,10 +38,14 @@ export default function CheckoutPage() {
   const [orderId, setOrderId] = useState('TH-241124-001');
   const [previewMode, setPreviewMode] = useState(false);
   const [submitError, setSubmitError] = useState('');
+  const [productList, setProductList] = useState<Product[]>(fallbackProducts);
   useEffect(() => {
     setProductSlug(new URLSearchParams(window.location.search).get('product') ?? '');
+    fetch('/api/products').then((response) => response.ok ? response.json() : null).then((result) => {
+      if (result?.products?.length) setProductList(result.products);
+    }).catch(() => undefined);
   }, []);
-  const product = useMemo(() => products.find((item) => item.slug === productSlug) ?? products[0], [productSlug]);
+  const product = useMemo(() => productList.find((item) => item.slug === productSlug) ?? productList[0], [productList, productSlug]);
   const { register, handleSubmit, watch, setValue, formState: { errors, isSubmitting } } = useForm<CheckoutValues>({ resolver: zodResolver(formSchema), defaultValues: { deliveryType: 'standard', paymentMethod: 'cod', whatsappNumber: '', googleMapsLink: '', specialNote: '' } });
   const deliveryType = watch('deliveryType');
   const itemTotal = product.price;
