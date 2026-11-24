@@ -69,6 +69,10 @@ Use the supplied `public/trendhood-logo.png` watercolor lockup as the primary br
 
 `#FF5400` — TrendHood orange.
 
+### Indian commerce layer
+
+The editorial shell is paired with familiar Indian shopping cues: a scrollable category rail, COD/UPI/WhatsApp reassurance, occasion-led edits for weddings and everyday dressing, visible value signals, lightweight customer-social proof, and a floating support island. Skiper UI ideas such as image reveal, drag-and-scroll rails, hover groups, dynamic utility islands, and cursor-led image response are adapted as commerce components rather than copied visually.
+
 ## Project structure
 
 - `app/`: App Router pages, route metadata, global styles, and server boundaries.
