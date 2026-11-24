@@ -26,6 +26,8 @@
 
 ## Validation and handoff
 
+- [x] The supplied TrendHood watercolor logo replaces the earlier text mark in the storefront identity surfaces and favicon metadata.
+- [x] The storefront includes a Two26-inspired opening loader, soft route transitions, staged scroll reveals, smooth card/image hover movement, and orange click/tap feedback while preserving reduced-motion behavior.
 - [x] TypeScript, lint, and production build pass.
 - [x] Preview is verified at desktop and mobile widths with no horizontal overflow or inaccessible controls.
 - [x] External Supabase, GitHub, and Vercel status is reported honestly; no secrets, passwords, private customer data, or real payment screenshots are committed.
