@@ -1,6 +1,5 @@
 'use client';
 
-import Image from 'next/image';
 import { AnimatePresence, motion } from 'framer-motion';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -16,7 +15,7 @@ export function MotionShell({ children }: { children: React.ReactNode }) {
     const timer = window.setTimeout(() => {
       setLoading(false);
       root.dataset.siteReady = 'true';
-    }, 1250);
+    }, 1650);
 
     const revealObserver = new IntersectionObserver(
       (entries) => {
@@ -38,13 +37,26 @@ export function MotionShell({ children }: { children: React.ReactNode }) {
     let frame = 0;
     let pointerX = window.innerWidth / 2;
     let pointerY = window.innerHeight / 2;
+    let magneticTarget: HTMLElement | null = null;
     const moveCursor = (event: PointerEvent) => {
       pointerX = event.clientX;
       pointerY = event.clientY;
+      const nextMagnetic = (event.target as HTMLElement).closest<HTMLElement>('[data-magnetic]');
+      if (magneticTarget && magneticTarget !== nextMagnetic) {
+        magneticTarget.style.setProperty('--mag-x', '0');
+        magneticTarget.style.setProperty('--mag-y', '0');
+      }
+      magneticTarget = nextMagnetic;
+      if (magneticTarget) {
+        const rect = magneticTarget.getBoundingClientRect();
+        magneticTarget.style.setProperty('--mag-x', `${((event.clientX - rect.left) / rect.width - 0.5) * 2}`);
+        magneticTarget.style.setProperty('--mag-y', `${((event.clientY - rect.top) / rect.height - 0.5) * 2}`);
+      }
       if (!frame) {
         frame = window.requestAnimationFrame(() => {
           root.style.setProperty('--cursor-x', `${pointerX}px`);
           root.style.setProperty('--cursor-y', `${pointerY}px`);
+          root.style.setProperty('--scroll-y', `${window.scrollY}px`);
           frame = 0;
         });
       }
@@ -54,11 +66,24 @@ export function MotionShell({ children }: { children: React.ReactNode }) {
       if (!target) return;
       target.classList.remove('is-tapping');
       window.requestAnimationFrame(() => target.classList.add('is-tapping'));
-      window.setTimeout(() => target.classList.remove('is-tapping'), 620);
+      window.setTimeout(() => target.classList.remove('is-tapping'), 820);
+      const burst = document.createElement('span');
+      burst.className = 'click-burst';
+      burst.style.left = `${event.clientX}px`;
+      burst.style.top = `${event.clientY}px`;
+      burst.style.setProperty('--burst-tone', event.clientX % 2 ? 'var(--studio-orange)' : '#f4a3a3');
+      document.body.appendChild(burst);
+      window.setTimeout(() => burst.remove(), 900);
     };
+    const handleScroll = () => {
+      root.style.setProperty('--scroll-y', `${window.scrollY}px`);
+      root.style.setProperty('--scroll-progress', `${Math.min(window.scrollY / Math.max(document.body.scrollHeight - window.innerHeight, 1), 1)}`);
+    };
+    handleScroll();
 
     document.addEventListener('pointermove', moveCursor, { passive: true });
     document.addEventListener('pointerdown', clickPulse, { passive: true });
+    window.addEventListener('scroll', handleScroll, { passive: true });
     const mutationObserver = new MutationObserver(refreshReveals);
     mutationObserver.observe(document.body, { childList: true, subtree: true });
 
@@ -67,6 +92,7 @@ export function MotionShell({ children }: { children: React.ReactNode }) {
       if (frame) window.cancelAnimationFrame(frame);
       document.removeEventListener('pointermove', moveCursor);
       document.removeEventListener('pointerdown', clickPulse);
+      window.removeEventListener('scroll', handleScroll);
       mutationObserver.disconnect();
       revealObserver.disconnect();
     };
@@ -84,11 +110,13 @@ export function MotionShell({ children }: { children: React.ReactNode }) {
             aria-label="Loading TrendHood"
             role="status"
           >
-            <div className="site-loader__ribbon site-loader__ribbon--left" />
-            <div className="site-loader__ribbon site-loader__ribbon--right" />
+            <div className="site-loader__zoom site-loader__zoom--one" />
+            <div className="site-loader__zoom site-loader__zoom--two" />
+            <div className="site-loader__zoom site-loader__zoom--three" />
+            <div className="site-loader__zoom site-loader__zoom--four" />
             <div className="site-loader__center">
-              <Image src="/trendhood-logo.png" alt="" width={160} height={160} className="site-loader__logo" priority />
-              <span className="site-loader__label">A little something good</span>
+              <span className="site-loader__wordmark">TREND<span>HOOD</span></span>
+              <span className="site-loader__label">Good things are loading</span>
               <span className="site-loader__dots" aria-hidden="true"><i /><i /><i /></span>
             </div>
           </motion.div>

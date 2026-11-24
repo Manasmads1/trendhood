@@ -20,7 +20,7 @@ export function HomePage() {
     <main>
       <section className="studio-hero">
         <div className="studio-hero__copy" data-reveal="hero"><p className="studio-kicker"><Sparkles size={13} /> Indian fashion & lifestyle</p><h1>Things that<br /><em>feel like you.</em></h1><p className="studio-hero__lede">An edited collection of clothes, jewellery, winter finds, and useful little objects for everyday life.</p><a href="#catalog" className="studio-cta motion-link">Explore the edit <ArrowDownRight size={18} /></a></div>
-        <div className="studio-hero__visual" data-reveal="hero-image"><div className="studio-hero__image"><Image src={products[2].imageUrl} alt="Featured TrendHood fashion edit" fill priority sizes="(max-width: 700px) 100vw, 52vw" className="studio-cover" /></div><div className="studio-hero__caption"><span>01 / 04</span><span>New seasonal edit</span></div></div>
+        <div className="studio-hero__visual" data-reveal="hero-image" data-magnetic><div className="studio-hero__image"><Image src={products[2].imageUrl} alt="Featured TrendHood fashion edit" fill priority sizes="(max-width: 700px) 100vw, 52vw" className="studio-cover" /></div><div className="studio-hero__caption"><span>01 / 04</span><span>New seasonal edit</span></div></div>
       </section>
 
       <section className="studio-intro" data-reveal="section"><p className="studio-kicker">TrendHood, founded by Soni Bala</p><p className="studio-intro__text">A little less noise.<br /><em>A lot more you.</em></p><div className="studio-intro__side">We look for the pieces that earn their place in your wardrobe: useful, joyful, and easy to reach for again.<br /><Link href="#about" className="motion-link">Our point of view <ArrowUpRight size={15} /></Link></div></section>

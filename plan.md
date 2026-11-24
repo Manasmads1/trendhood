@@ -47,7 +47,7 @@ Interactions should feel immediate but never sharp. The Two26 reference uses ove
 
 ### Animation
 
-Use a 1.25-second brand loader with the supplied logo and curved orange/blush ribbons, inspired by Two26's opening stroke animation and the linked Lottie loading reference. Use Framer Motion for route transitions, product-card hover/tap polish, and image-led page entry. Use IntersectionObserver for staged section reveals, a requestAnimationFrame cursor follower only on pointer devices, and CSS for the marquee and loading dots. Keep the movement slow and composited with `transform`/`opacity`, avoid layout-triggering effects, and respect `prefers-reduced-motion`.
+Use a layered full-viewport orange/blush color-zoom loader inspired by the supplied Lottie reference and Two26's opening identity wipe. Use Framer Motion for route transitions and card lift, a requestAnimationFrame pointer field for magnetic media/parallax, IntersectionObserver for staged section reveals, screen-space click bursts for links/buttons, and CSS for marquee, hover color washes, and loader timing. Keep movement slow and composited with `transform`/`opacity`, avoid layout-triggering effects, and respect `prefers-reduced-motion`.
 
 ### Typography system
 

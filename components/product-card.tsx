@@ -11,7 +11,7 @@ export function ProductCard({ product, featured = false }: { product: Product; f
   const discount = discountPercent(product);
   return (
     <motion.article layout data-reveal="card" whileHover={{ y: -6 }} whileTap={{ scale: 0.985 }} transition={{ layout: { duration: 0.55, ease: [0.22, 0.8, 0.24, 1] }, y: { duration: 0.65, ease: [0.22, 0.8, 0.24, 1] }, scale: { duration: 0.25 } }} className={`studio-card ${featured ? 'studio-card--featured' : ''}`}>
-      <Link href={`/product/${product.slug}`} className="studio-card__image-link focus-ring motion-link">
+      <Link href={`/product/${product.slug}`} className="studio-card__image-link focus-ring motion-link" data-magnetic>
         <div className="studio-card__image-wrap">
           <Image src={product.imageUrl} alt={product.title} fill sizes="(max-width: 700px) 100vw, 33vw" className="studio-card__image" />
           <div className="studio-card__topline"><span>{product.isNew ? 'New' : product.badge ?? 'Edit'}</span><span>{product.stockStatus === 'in_stock' ? 'Available' : 'Sold out'}</span></div>
