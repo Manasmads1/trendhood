@@ -1,0 +1,31 @@
+# TrendHood delivery checklist
+
+## Storefront foundation
+
+- [x] The home route is a mobile-first storefront branded TrendHood, founded by Soni Bala, with a premium responsive navigation containing logo, search, category discovery, Track Order, cart affordance, and responsive mobile behavior.
+- [x] The homepage contains a hero/promotional section, featured categories, trending products, new arrivals, winter collection, featured ethnic wear, all-products discovery, customer support/trust content, and footer without overloading the page.
+- [x] The product catalogue displays responsive product cards with product image, name, INR selling price, optional original price/discount, category badge, stock state, and Buy Now behavior; out-of-stock products cannot be purchased.
+- [x] Search matches product names, descriptions, categories, and subcategories. Category, subcategory, price, newest, and availability controls update the visible catalogue.
+- [x] Seeded catalogue data includes at least 20 realistic products across Clothes, Trending Wears, Accessories, Jewellery, and Electronics, with IDs, slugs, descriptions, categories, prices, imagery, stock state, and timestamps.
+
+## Product and checkout flows
+
+- [x] Product detail pages show large imagery, title, price/discount, description, category, stock, and a working Buy Now path.
+- [x] Checkout captures required name, calling number, WhatsApp number, same-number toggle, complete shipping address, optional maps link, optional special note/variant, delivery speed, and live item/delivery/total price breakdown.
+- [x] Indian mobile numbers and six-digit pincodes are validated, and delivery fees are integer-safe and configurable.
+- [x] COD and UPI are presented as explicit payment choices; UPI messaging clearly states manual verification and uses owner-supplied configuration placeholders until configured.
+- [x] Receipt and order tracking routes exist with customer-safe status language, support links, and screenshot-friendly summaries.
+
+## Admin and data foundation
+
+- [ ] Admin routes use secure provider-backed authentication rather than client-side password comparison.
+- [ ] Admin overview provides product/order/payment summary cards from persisted data.
+- [ ] Admin product management supports create, edit, archive/delete-safe behavior, image upload/URL fallback, and stock toggling.
+- [ ] Admin order management supports filtering/search, customer contact actions, CSV export, private screenshot viewing, payment verification/rejection, and status history.
+- [x] Supabase migration creates products, orders, admin profiles/roles, status history, payment verification records, store settings, RLS policies, storage buckets, and concurrency-safe order IDs.
+
+## Validation and handoff
+
+- [x] TypeScript, lint, and production build pass.
+- [x] Preview is verified at desktop and mobile widths with no horizontal overflow or inaccessible controls.
+- [x] External Supabase, GitHub, and Vercel status is reported honestly; no secrets, passwords, private customer data, or real payment screenshots are committed.

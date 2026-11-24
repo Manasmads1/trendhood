@@ -1,0 +1,10 @@
+{
+  "routes": [
+    { "path": "/", "title": "TrendHood — Everyday style, considered" },
+    { "path": "/product/:slug", "title": "Product detail" },
+    { "path": "/checkout", "title": "Checkout" },
+    { "path": "/track-order", "title": "Track your TrendHood order" },
+    { "path": "/admin", "title": "TrendHood admin preview" },
+    { "path": "/payment/:orderId", "title": "UPI payment proof" }
+  ]
+}
