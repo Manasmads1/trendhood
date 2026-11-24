@@ -29,7 +29,7 @@ Build TrendHood as a responsive Indian fashion and lifestyle boutique for Soni B
 
 ### Color philosophy
 
-Warm ivory and sand make the site feel tactile and approachable, while charcoal creates clear contrast for retail utility. Terracotta functions as the ownable TrendHood signature: confident, warm, and distinctly Indian without becoming decorative. Pale sage is reserved for availability and trust states.
+The live Two26 reference uses a pale blush field with a high-energy orange accent and small black utility labels. TrendHood keeps that same emotional contrast, using `#F9E2E1` as the editorial canvas, `#FF5400` for action and motion, and charcoal for commerce utility. Pale sage remains reserved for availability and trust states. The supplied watercolor TrendHood logo is the identity anchor in the loader, header, footer, and metadata.
 
 ### Layout paradigm
 
@@ -43,11 +43,11 @@ Use a wide editorial canvas with asymmetrical hero composition, a compact horizo
 
 ### Interaction philosophy
 
-Interactions should feel immediate and considered. Search and category filters update in place. Hover states lift cards by a few pixels and zoom imagery softly. Buttons give tactile feedback without bouncing. Reduced-motion preferences remove transforms and entrance reveals.
+Interactions should feel immediate but never sharp. The Two26 reference uses oversized editorial staging, marquee rhythm, soft image movement, a clear opening loader, and a visual change when an element is engaged. TrendHood applies those ideas to shopping: cards ease upward and zoom slowly, links use a soft orange tap ring, route changes crossfade vertically, and filters remain instant and functional. Reduced-motion preferences remove transforms and entrance reveals.
 
 ### Animation
 
-Use Framer Motion for the hero reveal, staggered product cards, modal/page transitions, and card hover polish. Keep duration between 160ms and 450ms, use ease-out curves, and avoid parallax or decorative loops. Respect `prefers-reduced-motion`.
+Use a 1.25-second brand loader with the supplied logo and curved orange/blush ribbons, inspired by Two26's opening stroke animation and the linked Lottie loading reference. Use Framer Motion for route transitions, product-card hover/tap polish, and image-led page entry. Use IntersectionObserver for staged section reveals, a requestAnimationFrame cursor follower only on pointer devices, and CSS for the marquee and loading dots. Keep the movement slow and composited with `transform`/`opacity`, avoid layout-triggering effects, and respect `prefers-reduced-motion`.
 
 ### Typography system
 
@@ -63,11 +63,11 @@ Headlines are concise and sensory. CTAs are specific and calm. Example lines: �
 
 ### Wordmark & logo
 
-The wordmark is set in a serif display face with a compact terracotta rounded-square mark containing a white “T” stroke. It should read as a boutique label, not a tech startup.
+Use the supplied `public/trendhood-logo.png` watercolor lockup as the primary brand mark, paired with a restrained serif TrendHood wordmark in dense utility contexts. It should read as an expressive boutique label, not a tech startup.
 
 ### Signature brand color
 
-`#B85C45` — TrendHood terracotta.
+`#FF5400` — TrendHood orange.
 
 ## Project structure
 
