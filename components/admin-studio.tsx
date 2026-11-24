@@ -1,0 +1,249 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import {
+  BarChart3,
+  Check,
+  ChevronRight,
+  CircleDollarSign,
+  Download,
+  Edit3,
+  LogOut,
+  Package,
+  Plus,
+  Save,
+  Search,
+  Settings2,
+  ShieldCheck,
+  ShoppingBag,
+  Trash2,
+  Truck,
+  X,
+} from 'lucide-react';
+import { BrandLogo } from '@/components/brand-logo';
+import { categories, products as catalogue, type Category, type Product } from '@/lib/products';
+import { formatINR } from '@/lib/config';
+
+type AdminOrder = {
+  id: string;
+  name: string;
+  item: string;
+  amount: number;
+  method: 'UPI' | 'COD';
+  status: string;
+  tone: 'clay' | 'sage' | 'ink';
+};
+
+type ProductDraft = {
+  title: string;
+  slug: string;
+  description: string;
+  category: Category;
+  subcategory: string;
+  price: string;
+  originalPrice: string;
+  imageUrl: string;
+  stockStatus: Product['stockStatus'];
+};
+
+const seedOrders: AdminOrder[] = [
+  { id: 'TH-241124-001', name: 'Ananya Mehta', item: 'Awaaz Pocket Earphones', amount: 149900, method: 'UPI', status: 'Payment proof submitted', tone: 'clay' },
+  { id: 'TH-241123-002', name: 'Ritika Sharma', item: 'Saanjh Printed Kurti', amount: 129900, method: 'COD', status: 'Order received', tone: 'sage' },
+  { id: 'TH-241122-003', name: 'Neha Kapoor', item: 'Chaand Drop Earrings', amount: 89900, method: 'UPI', status: 'Payment verified', tone: 'ink' },
+];
+
+const emptyDraft: ProductDraft = {
+  title: '', slug: '', description: '', category: 'Clothes', subcategory: '', price: '', originalPrice: '', imageUrl: '', stockStatus: 'in_stock',
+};
+
+const slugify = (value: string) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+function productToDraft(product: Product): ProductDraft {
+  return {
+    title: product.title,
+    slug: product.slug,
+    description: product.description,
+    category: product.category,
+    subcategory: product.subcategory,
+    price: String(product.price / 100),
+    originalPrice: product.originalPrice ? String(product.originalPrice / 100) : '',
+    imageUrl: product.imageUrl,
+    stockStatus: product.stockStatus,
+  };
+}
+
+function toneClass(tone: AdminOrder['tone']) {
+  return tone === 'clay' ? 'bg-[#f4c5c5] text-[#ba3f00]' : tone === 'sage' ? 'bg-[#dde5d9] text-[#51604a]' : 'bg-[#eadbd2] text-[#625b54]';
+}
+
+export function AdminStudio() {
+  const [productList, setProductList] = useState<Product[]>(catalogue);
+  const [orders, setOrders] = useState<AdminOrder[]>(seedOrders);
+  const [draft, setDraft] = useState<ProductDraft>(emptyDraft);
+  const [editingProductId, setEditingProductId] = useState<string | null>(null);
+  const [editingOrderId, setEditingOrderId] = useState<string | null>(null);
+  const [productSearch, setProductSearch] = useState('');
+  const [orderFilter, setOrderFilter] = useState('All');
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [notice, setNotice] = useState('');
+
+  useEffect(() => {
+    try {
+      const savedProducts = window.localStorage.getItem('trendhood-admin-products');
+      const savedOrders = window.localStorage.getItem('trendhood-admin-orders');
+      if (savedProducts) setProductList(JSON.parse(savedProducts));
+      if (savedOrders) setOrders(JSON.parse(savedOrders));
+    } catch {
+      setNotice('Local admin storage is unavailable; changes will last for this session.');
+    }
+  }, []);
+
+  useEffect(() => {
+    window.localStorage.setItem('trendhood-admin-products', JSON.stringify(productList));
+  }, [productList]);
+
+  useEffect(() => {
+    window.localStorage.setItem('trendhood-admin-orders', JSON.stringify(orders));
+  }, [orders]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timeout = window.setTimeout(() => setNotice(''), 3200);
+    return () => window.clearTimeout(timeout);
+  }, [notice]);
+
+  const inStock = productList.filter((product) => product.stockStatus === 'in_stock').length;
+  const filteredProducts = useMemo(() => productList.filter((product) => `${product.title} ${product.category} ${product.subcategory}`.toLowerCase().includes(productSearch.toLowerCase())), [productList, productSearch]);
+  const filteredOrders = useMemo(() => orderFilter === 'All' ? orders : orders.filter((order) => order.status === orderFilter), [orderFilter, orders]);
+
+  const showNotice = (message: string) => setNotice(message);
+
+  const openAddProduct = () => {
+    setEditingProductId(null);
+    setDraft(emptyDraft);
+    document.getElementById('product-editor')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
+  const openEditProduct = (product: Product) => {
+    setEditingProductId(product.id);
+    setDraft(productToDraft(product));
+    document.getElementById('product-editor')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
+  const saveProduct = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const title = draft.title.trim();
+    const price = Math.round(Number(draft.price) * 100);
+    if (!title || !draft.subcategory.trim() || !draft.imageUrl.trim() || !Number.isFinite(price) || price <= 0) {
+      showNotice('Add a title, subcategory, image URL, and valid price first.');
+      return;
+    }
+    const product: Product = {
+      id: editingProductId ?? `th-admin-${Date.now()}`,
+      title,
+      slug: slugify(draft.slug || title),
+      description: draft.description.trim() || `${title} from the TrendHood edit.`,
+      category: draft.category,
+      subcategory: draft.subcategory.trim(),
+      price,
+      originalPrice: draft.originalPrice ? Math.round(Number(draft.originalPrice) * 100) : undefined,
+      imageUrl: draft.imageUrl.trim(),
+      stockStatus: draft.stockStatus,
+      createdAt: editingProductId ? productList.find((item) => item.id === editingProductId)?.createdAt ?? new Date().toISOString() : new Date().toISOString(),
+    };
+    setProductList((current) => editingProductId ? current.map((item) => item.id === editingProductId ? { ...item, ...product } : item) : [product, ...current]);
+    setDraft(emptyDraft);
+    setEditingProductId(null);
+    showNotice(editingProductId ? 'Product updated in this admin browser.' : 'Product added to this admin browser.');
+  };
+
+  const deleteProduct = (product: Product) => {
+    if (!window.confirm(`Remove ${product.title} from the admin catalogue?`)) return;
+    setProductList((current) => current.filter((item) => item.id !== product.id));
+    showNotice('Product removed from the admin catalogue.');
+  };
+
+  const toggleStock = (product: Product) => {
+    setProductList((current) => current.map((item) => item.id === product.id ? { ...item, stockStatus: item.stockStatus === 'in_stock' ? 'out_of_stock' : 'in_stock' } : item));
+    showNotice(`${product.title} stock status updated.`);
+  };
+
+  const updateOrder = (id: string, status: string, tone: AdminOrder['tone']) => {
+    setOrders((current) => current.map((order) => order.id === id ? { ...order, status, tone } : order));
+    setEditingOrderId(null);
+    showNotice('Order status updated in this admin browser.');
+  };
+
+  const downloadOrders = () => {
+    const csv = ['Order ID,Customer,Item,Payment,Amount,Status', ...orders.map((order) => [order.id, order.name, order.item, order.method, order.amount / 100, order.status].map((value) => `"${String(value).replaceAll('"', '""')}"`).join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = 'trendhood-orders.csv';
+    anchor.click();
+    URL.revokeObjectURL(url);
+    showNotice('Orders CSV downloaded.');
+  };
+
+  return <div className="min-h-screen bg-[#f9e2e1]">
+    <aside className="fixed inset-y-0 left-0 hidden w-[245px] border-r border-black/10 bg-[#171411] p-6 text-[#fffaf6] lg:block">
+      <Link href="/" className="focus-ring motion-link"><BrandLogo /></Link>
+      <p className="mt-2 text-[10px] uppercase tracking-[.18em] text-[#8c8279]">Owner studio</p>
+      <nav className="mt-12 grid gap-2 text-sm">
+        <a className="rounded-[14px] bg-white/10 px-4 py-3 font-bold text-white" href="#overview">Overview</a>
+        <a className="rounded-[14px] px-4 py-3 text-[#b7aea5] hover:bg-white/10 hover:text-white" href="#products">Products</a>
+        <a className="rounded-[14px] px-4 py-3 text-[#b7aea5] hover:bg-white/10 hover:text-white" href="#orders">Orders</a>
+        <button onClick={() => setSettingsOpen(true)} className="rounded-[14px] px-4 py-3 text-left text-[#b7aea5] hover:bg-white/10 hover:text-white">Store settings</button>
+      </nav>
+      <div className="absolute inset-x-6 bottom-6 border-t border-white/10 pt-5">
+        <div className="flex items-center gap-3 text-xs text-[#b7aea5]"><span className="grid h-8 w-8 place-items-center rounded-full bg-[#ff5400] font-bold">SB</span><span>Soni Bala<br /><small className="text-[#817970]">Administrator</small></span></div>
+        <button onClick={() => showNotice('You are already in the owner studio preview.')} className="mt-5 flex items-center gap-2 text-xs text-[#9f968d]"><LogOut size={14} /> Log out</button>
+      </div>
+    </aside>
+
+    <main className="lg:pl-[245px]">
+      <header className="border-b border-black/10 bg-[#fffaf6]/90 px-5 py-4 backdrop-blur md:px-10">
+        <div className="flex items-center justify-between"><div><p className="eyebrow">Tuesday, 24 November 2026</p><h1 className="display mt-1 text-3xl">Good morning, Soni.</h1></div><div className="flex items-center gap-2"><Link href="/" className="hidden rounded-full border border-black/10 px-4 py-2 text-xs font-bold sm:block">View storefront</Link><button onClick={() => setSettingsOpen(true)} aria-label="Open settings" className="grid h-10 w-10 place-items-center rounded-full border border-black/10 bg-white"><Settings2 size={17} /></button></div></div>
+      </header>
+
+      <div id="overview" className="px-5 py-8 md:px-10 md:py-10">
+        <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><p className="eyebrow">Store pulse</p><h2 className="display mt-2 text-4xl">Everything in one place.</h2></div><p className="max-w-[320px] text-xs leading-relaxed text-[#71665f]">This owner studio now supports local product and order editing. Connect Supabase for shared, authenticated persistence across devices.</p></div>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><Stat icon={ShoppingBag} label="Total products" value={String(productList.length)} detail="Across the edit" /><Stat icon={Package} label="In stock" value={String(inStock)} detail={`${productList.length - inStock} need attention`} accent="sage" /><Stat icon={CircleDollarSign} label="Open orders" value={String(orders.length)} detail="Orders in this browser" accent="clay" /><Stat icon={ShieldCheck} label="UPI to review" value={String(orders.filter((order) => order.method === 'UPI' && order.status.includes('submitted')).length)} detail="Manual verification needed" /></div>
+
+        <div className="mt-8 grid gap-5 xl:grid-cols-[1.35fr_.65fr]">
+          <section id="orders" className="rounded-[24px] border border-black/10 bg-[#fffaf6] p-5 sm:p-7"><div className="mb-6 flex items-center justify-between"><div><p className="eyebrow">Needs attention</p><h3 className="mt-1 font-serif text-2xl">Recent orders</h3></div><button onClick={() => document.getElementById('all-orders')?.scrollIntoView({ behavior: 'smooth' })} className="flex items-center gap-1 text-xs font-extrabold uppercase tracking-[.1em] text-[#ff5400]">All orders <ChevronRight size={14} /></button></div><div className="mb-5 flex flex-wrap gap-2">{['All', 'Payment proof submitted', 'Shipped'].map((filter) => <button key={filter} onClick={() => setOrderFilter(filter)} className={`rounded-full px-3 py-2 text-[10px] font-extrabold uppercase tracking-[.1em] ${orderFilter === filter ? 'bg-[#171411] text-white' : 'border border-black/10 text-[#71665f]'}`}>{filter === 'Payment proof submitted' ? 'Awaiting payment' : filter}</button>)}</div><div className="grid gap-2">{filteredOrders.slice(0, 3).map((order) => <OrderRow key={order.id} order={order} editing={editingOrderId === order.id} onEdit={() => setEditingOrderId(order.id)} onSave={updateOrder} />)}</div></section>
+
+          <section id="products" className="rounded-[24px] bg-[#171411] p-5 text-[#fffaf6] sm:p-7"><div className="flex items-start justify-between"><div><p className="eyebrow text-[#ff936b]">Quick actions</p><h3 className="mt-1 font-serif text-2xl">Keep the edit fresh.</h3></div><BarChart3 className="text-[#ff5400]" /></div><div className="mt-8 grid gap-3"><button onClick={openAddProduct} className="flex items-center justify-between rounded-[16px] bg-[#ff5400] px-4 py-4 text-left text-xs font-extrabold uppercase tracking-[.1em] text-white transition hover:bg-[#d06e55]"><span className="flex items-center gap-2"><Plus size={16} /> Add product</span><ChevronRight size={15} /></button><button onClick={downloadOrders} className="flex items-center justify-between rounded-[16px] bg-white/10 px-4 py-4 text-left text-xs font-extrabold uppercase tracking-[.1em] text-white"><span className="flex items-center gap-2"><Download size={16} /> Download orders</span><ChevronRight size={15} /></button><button onClick={() => setSettingsOpen(true)} className="flex items-center justify-between rounded-[16px] bg-white/10 px-4 py-4 text-left text-xs font-extrabold uppercase tracking-[.1em] text-white"><span className="flex items-center gap-2"><Truck size={16} /> Delivery settings</span><ChevronRight size={15} /></button></div><div className="mt-9 border-t border-white/10 pt-5 text-xs leading-relaxed text-[#aaa097]">Edit products, update stock, change order statuses, and download a CSV directly from this owner studio.</div></section>
+        </div>
+
+        <section id="product-editor" className="mt-5 rounded-[24px] border border-black/10 bg-[#fffaf6] p-5 sm:p-7"><div className="mb-6 flex items-center justify-between"><div><p className="eyebrow">{editingProductId ? 'Edit product' : 'New product'}</p><h3 className="mt-1 font-serif text-2xl">{editingProductId ? 'Shape the listing.' : 'Add to the edit.'}</h3></div>{editingProductId && <button onClick={() => { setEditingProductId(null); setDraft(emptyDraft); }} className="flex items-center gap-1 text-xs font-bold text-[#71665f]"><X size={14} /> Cancel</button>}</div><form onSubmit={saveProduct} className="grid gap-4 md:grid-cols-2"><Field label="Product title"><input value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value, slug: draft.slug || slugify(event.target.value) })} placeholder="e.g. Gulabi cotton saree" /></Field><Field label="Slug"><input value={draft.slug} onChange={(event) => setDraft({ ...draft, slug: slugify(event.target.value) })} placeholder="gulabi-cotton-saree" /></Field><Field label="Category"><select value={draft.category} onChange={(event) => setDraft({ ...draft, category: event.target.value as Category })}>{categories.slice(1).map((category) => <option key={category}>{category}</option>)}</select></Field><Field label="Subcategory"><input value={draft.subcategory} onChange={(event) => setDraft({ ...draft, subcategory: event.target.value })} placeholder="Kurtis, earrings, winter wear..." /></Field><Field label="Selling price (₹)"><input type="number" min="1" value={draft.price} onChange={(event) => setDraft({ ...draft, price: event.target.value })} placeholder="1299" /></Field><Field label="Original price (₹), optional"><input type="number" min="1" value={draft.originalPrice} onChange={(event) => setDraft({ ...draft, originalPrice: event.target.value })} placeholder="1699" /></Field><Field label="Image URL"><input value={draft.imageUrl} onChange={(event) => setDraft({ ...draft, imageUrl: event.target.value })} placeholder="https://images.unsplash.com/..." /></Field><Field label="Stock"><select value={draft.stockStatus} onChange={(event) => setDraft({ ...draft, stockStatus: event.target.value as Product['stockStatus'] })}><option value="in_stock">In stock</option><option value="out_of_stock">Out of stock</option></select></Field><Field label="Description" wide><textarea rows={3} value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} placeholder="A short, useful product description" /></Field><div className="md:col-span-2"><button className="inline-flex items-center gap-2 rounded-full bg-[#171411] px-5 py-3 text-xs font-extrabold uppercase tracking-[.1em] text-white"><Save size={15} /> {editingProductId ? 'Save product' : 'Add product'}</button></div></form></section>
+
+        <section className="mt-5 rounded-[24px] border border-black/10 bg-[#fffaf6] p-5 sm:p-7"><div className="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-center"><div><p className="eyebrow">Catalogue management</p><h3 className="mt-1 font-serif text-2xl">Edit what shoppers see.</h3></div><label className="relative flex items-center"><Search size={15} className="absolute left-3 text-[#8b7d75]" /><input value={productSearch} onChange={(event) => setProductSearch(event.target.value)} className="rounded-full border border-black/10 bg-white py-2 pl-9 pr-4 text-xs outline-none focus:border-[#ff5400]" placeholder="Search products" /></label></div><div className="grid gap-2">{filteredProducts.map((product) => <div key={product.id} className="grid gap-3 rounded-[18px] border border-black/8 bg-white/60 p-4 sm:grid-cols-[1fr_auto_auto] sm:items-center"><div><p className="text-sm font-bold">{product.title}</p><p className="mt-1 text-[11px] text-[#8b7d75]">{product.category} · {formatINR(product.price)} · {product.stockStatus === 'in_stock' ? 'In stock' : 'Out of stock'}</p></div><button onClick={() => toggleStock(product)} className={`rounded-full px-3 py-2 text-[10px] font-extrabold uppercase tracking-[.08em] ${product.stockStatus === 'in_stock' ? 'bg-[#dde5d9] text-[#51604a]' : 'bg-[#f4c5c5] text-[#ba3f00]'}`}>{product.stockStatus === 'in_stock' ? 'Mark sold out' : 'Restock'}</button><div className="flex gap-2"><button aria-label={`Edit ${product.title}`} onClick={() => openEditProduct(product)} className="grid h-9 w-9 place-items-center rounded-full border border-black/10 hover:border-[#ff5400] hover:text-[#ff5400]"><Edit3 size={15} /></button><button aria-label={`Delete ${product.title}`} onClick={() => deleteProduct(product)} className="grid h-9 w-9 place-items-center rounded-full border border-black/10 hover:border-[#ba3f00] hover:text-[#ba3f00]"><Trash2 size={15} /></button></div></div>)}</div></section>
+
+        <section id="all-orders" className="mt-5 rounded-[24px] border border-black/10 bg-[#fffaf6] p-5 sm:p-7"><div className="mb-6 flex items-center justify-between"><div><p className="eyebrow">Order management</p><h3 className="mt-1 font-serif text-2xl">Review and move orders forward.</h3></div><span className="text-xs text-[#71665f]">{filteredOrders.length} shown</span></div><div className="grid gap-2">{filteredOrders.map((order) => <OrderRow key={order.id} order={order} editing={editingOrderId === order.id} onEdit={() => setEditingOrderId(order.id)} onSave={updateOrder} />)}</div></section>
+
+        <section id="settings" className="mt-5 rounded-[24px] border border-dashed border-black/15 bg-[#eadbd2]/45 p-5 sm:p-7"><div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center"><div><p className="eyebrow">Configuration checkpoint</p><h3 className="mt-1 font-serif text-2xl">Connect your store settings once.</h3><p className="mt-2 max-w-[600px] text-sm leading-relaxed text-[#71665f]">UPI ID, QR image, shipping fees, support numbers, and policy text remain centralized in <code className="rounded bg-white/70 px-1.5 py-0.5 text-xs">lib/config.ts</code> until the database settings table is connected.</p></div><button onClick={() => setSettingsOpen(true)} className="flex shrink-0 items-center justify-center gap-2 rounded-full border border-black/15 px-5 py-3 text-xs font-extrabold uppercase tracking-[.1em]">Open settings <ChevronRight size={14} /></button></div></section>
+      </div>
+    </main>
+
+    {settingsOpen && <div className="fixed inset-0 z-[100] grid place-items-center bg-[#171411]/55 p-5" role="dialog" aria-modal="true" aria-label="Store settings"><div className="w-full max-w-lg rounded-[24px] bg-[#fffaf6] p-6 shadow-2xl"><div className="flex items-start justify-between"><div><p className="eyebrow">Store settings</p><h3 className="mt-1 font-serif text-3xl">Useful defaults.</h3></div><button onClick={() => setSettingsOpen(false)} aria-label="Close settings" className="grid h-9 w-9 place-items-center rounded-full border border-black/10"><X size={16} /></button></div><div className="mt-6 grid gap-3 text-sm"><div className="flex items-center justify-between rounded-2xl bg-[#eadbd2]/50 p-4"><span>Standard delivery</span><strong>Free</strong></div><div className="flex items-center justify-between rounded-2xl bg-[#eadbd2]/50 p-4"><span>Express delivery</span><strong>₹50</strong></div><div className="flex items-center justify-between rounded-2xl bg-[#eadbd2]/50 p-4"><span>Payment methods</span><strong>COD + UPI</strong></div></div><p className="mt-5 text-xs leading-relaxed text-[#71665f]">These values are currently read from <code>lib/config.ts</code>. The modal is wired so the control is no longer inert; shared settings editing can be connected when Supabase settings credentials are configured.</p><button onClick={() => { setSettingsOpen(false); showNotice('Settings are currently managed in lib/config.ts.'); }} className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#171411] px-5 py-3 text-xs font-extrabold uppercase tracking-[.1em] text-white"><Check size={15} /> Done</button></div></div>}
+    {notice && <div className="fixed bottom-5 right-5 z-[110] max-w-sm rounded-2xl bg-[#171411] px-4 py-3 text-xs font-bold text-white shadow-xl" role="status">{notice}</div>}
+  </div>;
+}
+
+function Field({ label, children, wide = false }: { label: string; children: React.ReactNode; wide?: boolean }) {
+  return <label className={`grid gap-2 text-[10px] font-extrabold uppercase tracking-[.1em] text-[#71665f] ${wide ? 'md:col-span-2' : ''}`}>{label}<span className="text-sm font-normal normal-case tracking-normal text-[#171411]">{children}</span></label>;
+}
+
+function OrderRow({ order, editing, onEdit, onSave }: { order: AdminOrder; editing: boolean; onEdit: () => void; onSave: (id: string, status: string, tone: AdminOrder['tone']) => void }) {
+  const [status, setStatus] = useState(order.status);
+  const [tone, setTone] = useState(order.tone);
+  return <div className="grid gap-3 rounded-[18px] border border-black/8 bg-[#fffaf6]/70 p-4 sm:grid-cols-[1.1fr_1.5fr_auto] sm:items-center"><div><p className="text-xs font-extrabold">{order.id}</p><p className="mt-1 text-[11px] text-[#8b7d75]">{order.name}</p></div><div><p className="text-sm font-bold">{order.item}</p><p className="mt-1 text-[11px] text-[#8b7d75]">{order.method} · {formatINR(order.amount)}</p></div><div className="flex flex-wrap items-center gap-2 sm:justify-end">{editing ? <><select value={status} onChange={(event) => setStatus(event.target.value)} className="rounded-full border border-black/10 bg-white px-3 py-2 text-[10px] font-bold"><option>Payment proof submitted</option><option>Payment verified</option><option>Order received</option><option>Shipped</option><option>Delivered</option><option>Cancelled</option></select><select value={tone} onChange={(event) => setTone(event.target.value as AdminOrder['tone'])} className="rounded-full border border-black/10 bg-white px-3 py-2 text-[10px] font-bold"><option value="clay">Attention</option><option value="sage">Positive</option><option value="ink">Neutral</option></select><button onClick={() => onSave(order.id, status, tone)} className="grid h-9 w-9 place-items-center rounded-full bg-[#171411] text-white" aria-label="Save order"><Save size={14} /></button></> : <><span className={`w-fit rounded-full px-3 py-1 text-[10px] font-bold ${toneClass(order.tone)}`}>{order.status}</span><button onClick={onEdit} className="grid h-8 w-8 place-items-center rounded-full border border-black/10 hover:border-[#ff5400] hover:text-[#ff5400]" aria-label={`Edit ${order.id}`}><Edit3 size={14} /></button></>}</div></div>;
+}
+
+function Stat({ icon: Icon, label, value, detail, accent = 'terracotta' }: { icon: typeof Package; label: string; value: string; detail: string; accent?: string }) {
+  const iconClass = accent === 'sage' ? 'bg-[#dde5d9] text-[#51604a]' : accent === 'clay' ? 'bg-[#f4c5c5] text-[#ba3f00]' : 'bg-[#eadbd2] text-[#625b54]';
+  return <div className="rounded-[20px] border border-black/10 bg-[#fffaf6] p-5"><div className={`grid h-9 w-9 place-items-center rounded-full ${iconClass}`}><Icon size={17} /></div><p className="mt-5 text-[11px] font-bold uppercase tracking-[.13em] text-[#8f8178]">{label}</p><p className="mt-1 font-serif text-4xl">{value}</p><p className="mt-1 text-xs text-[#8b7d75]">{detail}</p></div>;
+}
