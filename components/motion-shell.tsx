@@ -74,6 +74,35 @@ export function MotionShell({ children }: { children: React.ReactNode }) {
       burst.style.setProperty('--burst-tone', event.clientX % 2 ? 'var(--studio-orange)' : '#f4a3a3');
       document.body.appendChild(burst);
       window.setTimeout(() => burst.remove(), 900);
+
+      const arcSource = (event.target as HTMLElement).closest<HTMLElement>('[data-arc-source]');
+      const cartTarget = document.querySelector<HTMLElement>('[data-cart-target]');
+      if (arcSource && cartTarget && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const from = arcSource.getBoundingClientRect();
+        const to = cartTarget.getBoundingClientRect();
+        const flyer = document.createElement('span');
+        flyer.className = 'motion-arc';
+        flyer.style.left = `${from.left + from.width / 2}px`;
+        flyer.style.top = `${from.top + from.height / 2}px`;
+        flyer.style.setProperty('--arc-x', `${to.left + to.width / 2 - (from.left + from.width / 2)}px`);
+        flyer.style.setProperty('--arc-y', `${to.top + to.height / 2 - (from.top + from.height / 2)}px`);
+        document.body.appendChild(flyer);
+        cartTarget.classList.remove('is-landing');
+        window.requestAnimationFrame(() => cartTarget.classList.add('is-landing'));
+        window.setTimeout(() => { flyer.remove(); cartTarget.classList.remove('is-landing'); }, 720);
+      }
+    };
+    const stageFocus = (event: PointerEvent) => {
+      const card = (event.target as HTMLElement).closest<HTMLElement>('.studio-card');
+      document.querySelectorAll<HTMLElement>('.studio-card.is-focused').forEach((item) => {
+        if (item !== card) item.classList.remove('is-focused');
+      });
+      if (card) card.classList.add('is-focused');
+    };
+    const clearStage = (event: PointerEvent) => {
+      if (!(event.target as HTMLElement).closest('.studio-card')) {
+        document.querySelectorAll<HTMLElement>('.studio-card.is-focused').forEach((item) => item.classList.remove('is-focused'));
+      }
     };
     const handleScroll = () => {
       root.style.setProperty('--scroll-y', `${window.scrollY}px`);
@@ -83,6 +112,8 @@ export function MotionShell({ children }: { children: React.ReactNode }) {
 
     document.addEventListener('pointermove', moveCursor, { passive: true });
     document.addEventListener('pointerdown', clickPulse, { passive: true });
+    document.addEventListener('pointerover', stageFocus, { passive: true });
+    document.addEventListener('pointerout', clearStage, { passive: true });
     window.addEventListener('scroll', handleScroll, { passive: true });
     const mutationObserver = new MutationObserver(refreshReveals);
     mutationObserver.observe(document.body, { childList: true, subtree: true });
@@ -92,6 +123,8 @@ export function MotionShell({ children }: { children: React.ReactNode }) {
       if (frame) window.cancelAnimationFrame(frame);
       document.removeEventListener('pointermove', moveCursor);
       document.removeEventListener('pointerdown', clickPulse);
+      document.removeEventListener('pointerover', stageFocus);
+      document.removeEventListener('pointerout', clearStage);
       window.removeEventListener('scroll', handleScroll);
       mutationObserver.disconnect();
       revealObserver.disconnect();

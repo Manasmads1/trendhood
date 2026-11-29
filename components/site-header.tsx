@@ -33,7 +33,7 @@ export function SiteHeader({ query, onQueryChange }: { query?: string; onQueryCh
             <Link href="/track-order" className="focus-ring motion-link hidden items-center gap-2 rounded-full px-3 py-2 text-[12px] font-bold text-[#625b54] transition hover:bg-white sm:flex">
               <MapPin size={16} /> Track order
             </Link>
-            <button aria-label="Open bag" data-motion-target className="focus-ring grid h-10 w-10 place-items-center rounded-full border border-black/10 bg-white/50 transition hover:border-[#ff5400] hover:text-[#ff5400]"><ShoppingBag size={18} /><span className="sr-only">Bag is empty</span></button>
+            <button aria-label="Open bag" data-motion-target data-cart-target className="focus-ring motion-bag grid h-10 w-10 place-items-center rounded-full border border-black/10 bg-white/50 transition hover:border-[#ff5400] hover:text-[#ff5400]"><ShoppingBag size={18} /><span className="sr-only">Bag is empty</span></button>
             <button aria-label={menuOpen ? 'Close menu' : 'Open menu'} onClick={() => setMenuOpen((open) => !open)} className="focus-ring grid h-10 w-10 place-items-center rounded-full border border-black/10 bg-white/50 md:hidden">
               {menuOpen ? <X size={18} /> : <Menu size={18} />}
             </button>

@@ -31,3 +31,8 @@
 - [x] TypeScript, lint, and production build pass.
 - [x] Preview is verified at desktop and mobile widths with no horizontal overflow or inaccessible controls.
 - [x] External Supabase, GitHub, and Vercel status is reported honestly; no secrets, passwords, private customer data, or real payment screenshots are committed.
+
+## Motion system upgrade
+
+- [x] The attached interaction reference was analyzed and translated into a cohesive TrendHood motion system: squash/stretch on purchase feedback; anticipation on the Buy Now icon; staged focus on hovered product cards; pose-to-pose card settling; follow-through on arrows and support actions; slow-in/slow-out editorial image motion; a curved product-to-bag arc; secondary icon actions; sub-200ms utility controls; and amplified bag landing/hover feedback.
+- [x] Motion remains origin-aware, avoids blocking functional navigation, and includes `prefers-reduced-motion` fallbacks that remove arcs, staging blur, exaggerated feedback, and decorative animation without hiding content.
