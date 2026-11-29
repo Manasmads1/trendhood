@@ -3,16 +3,12 @@ import { ArrowLeft, ArrowRight, Check, ShieldCheck, ShoppingBag } from 'lucide-r
 import { notFound } from 'next/navigation';
 import { Footer, TrustBand } from '@/components/footer';
 import { SiteHeader } from '@/components/site-header';
-import { products, discountPercent } from '@/lib/products';
+import { discountPercent } from '@/lib/products';
 import { getStorefrontProduct } from '@/lib/storefront-products';
 import { formatINR } from '@/lib/config';
 import { ProductGallery, SaveProductButton } from '@/components/product-detail-actions';
 
 export const dynamic = 'force-dynamic';
-
-export function generateStaticParams() {
-  return products.map((product) => ({ slug: product.slug }));
-}
 
 export default async function ProductDetailPage({ params }: { params: { slug: string } }) {
   const product = await getStorefrontProduct(params.slug);
