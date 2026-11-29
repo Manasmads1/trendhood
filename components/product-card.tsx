@@ -25,7 +25,7 @@ export function ProductCard({ product, featured = false }: { product: Product; f
           <span className="studio-card__price">{formatINR(product.price)}</span>
           {product.originalPrice && <><span className="studio-card__original">{formatINR(product.originalPrice)}</span><span className="studio-card__discount">-{discount}%</span></>}
         </div>
-        {product.stockStatus === 'in_stock' ? <Link href={`/checkout?product=${product.slug}`} data-arc-source className="studio-card__buy focus-ring motion-link" onClick={(event) => { event.preventDefault(); window.setTimeout(() => { window.location.href = `/checkout?product=${product.slug}`; }, 260); }}><span>Buy now</span><ShoppingBag size={16} strokeWidth={1.5} /></Link> : <span className="studio-card__sold">Currently unavailable</span>}
+        {product.stockStatus === 'in_stock' ? <Link href={`/checkout?product=${product.slug}`} data-arc-source className="studio-card__buy focus-ring motion-link"><span>Buy now</span><ShoppingBag size={16} strokeWidth={1.5} /></Link> : <span className="studio-card__sold">Currently unavailable</span>}
       </div>
     </motion.article>
   );

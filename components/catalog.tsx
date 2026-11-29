@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Search, SlidersHorizontal } from 'lucide-react';
 import { Product, categories } from '@/lib/products';
 import { ProductCard } from './product-card';
@@ -9,13 +9,21 @@ export function Catalog({ products }: { products: Product[] }) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<(typeof categories)[number]>('All');
   const [sort, setSort] = useState('featured');
+  const [availability, setAvailability] = useState('all');
+  const [priceBand, setPriceBand] = useState('all');
+  useEffect(() => {
+    const value = new URLSearchParams(window.location.search).get('category');
+    if (value && categories.includes(value as (typeof categories)[number])) setCategory(value as (typeof categories)[number]);
+  }, []);
   const visibleProducts = useMemo(() => {
     const normalized = query.trim().toLowerCase();
     return products.filter((product) => {
       const text = `${product.title} ${product.description} ${product.category} ${product.subcategory}`.toLowerCase();
-      return (!normalized || text.includes(normalized)) && (category === 'All' || product.category === category);
+      const priceOk = priceBand === 'all' || (priceBand === 'under-1000' && product.price < 100000) || (priceBand === '1000-2000' && product.price >= 100000 && product.price <= 200000) || (priceBand === 'over-2000' && product.price > 200000);
+      const stockOk = availability === 'all' || product.stockStatus === availability;
+      return (!normalized || text.includes(normalized)) && (category === 'All' || product.category === category) && priceOk && stockOk;
     }).sort((a, b) => sort === 'price-low' ? a.price - b.price : sort === 'price-high' ? b.price - a.price : sort === 'newest' ? new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime() : Number(Boolean(b.badge)) - Number(Boolean(a.badge)));
-  }, [category, products, query, sort]);
+  }, [availability, category, priceBand, products, query, sort]);
 
-  return <div className="catalog-shell"><div className="catalog-toolbar"><div className="catalog-filters">{categories.map((item) => <button key={item} onClick={() => setCategory(item)} className={`catalog-filter focus-ring ${category === item ? 'is-active' : ''}`}>{item}</button>)}</div><div className="catalog-tools"><label className="catalog-search"><Search size={15} /><span className="sr-only">Search products</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search the edit" /></label><label className="catalog-sort"><SlidersHorizontal size={15} /><span className="sr-only">Sort products</span><select value={sort} onChange={(event) => setSort(event.target.value)}><option value="featured">Featured</option><option value="newest">Newest</option><option value="price-low">Price low</option><option value="price-high">Price high</option></select></label></div></div><div className="catalog-grid">{visibleProducts.map((product) => <ProductCard key={product.id} product={product} />)}</div>{visibleProducts.length === 0 && <div className="catalog-empty">Nothing found. Try another search.</div>}</div>;
+  return <div className="catalog-shell"><div className="catalog-toolbar"><div className="catalog-filters">{categories.map((item) => <button key={item} onClick={() => setCategory(item)} className={`catalog-filter focus-ring ${category === item ? 'is-active' : ''}`}>{item}</button>)}</div><div className="catalog-tools"><label className="catalog-search"><Search size={15} /><span className="sr-only">Search products</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search the edit" /></label><label className="catalog-sort"><SlidersHorizontal size={15} /><span className="sr-only">Sort products</span><select value={sort} onChange={(event) => setSort(event.target.value)}><option value="featured">Featured</option><option value="newest">Newest</option><option value="price-low">Price low</option><option value="price-high">Price high</option></select></label><label className="catalog-sort"><span className="sr-only">Price range</span><select value={priceBand} onChange={(event) => setPriceBand(event.target.value)}><option value="all">Any price</option><option value="under-1000">Under ₹1,000</option><option value="1000-2000">₹1,000–₹2,000</option><option value="over-2000">Over ₹2,000</option></select></label><label className="catalog-sort"><span className="sr-only">Availability</span><select value={availability} onChange={(event) => setAvailability(event.target.value)}><option value="all">All stock</option><option value="in_stock">In stock</option><option value="out_of_stock">Sold out</option></select></label></div></div><div className="catalog-grid">{visibleProducts.map((product) => <ProductCard key={product.id} product={product} />)}</div>{visibleProducts.length === 0 && <div className="catalog-empty">Nothing found. Try another search.</div>}</div>;
 }

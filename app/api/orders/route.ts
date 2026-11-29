@@ -20,6 +20,20 @@ const orderSchema = z.object({
   paymentMethod: z.enum(['cod', 'upi']),
 });
 
+export async function GET(request: Request) {
+  if (!supabaseConfigured) return NextResponse.json({ error: 'Tracking is unavailable until the order service is connected.' }, { status: 503 });
+  const url = new URL(request.url);
+  const orderId = url.searchParams.get('orderId')?.trim().toUpperCase() ?? '';
+  const callingNumber = url.searchParams.get('phone')?.trim() ?? '';
+  if (!/^ORD-\d+$/.test(orderId) || !phone.safeParse(callingNumber).success) return NextResponse.json({ error: 'Enter a valid order ID and calling number.' }, { status: 400 });
+  const supabase = getSupabaseAdmin();
+  if (!supabase) return NextResponse.json({ error: 'Tracking is unavailable.' }, { status: 503 });
+  const { data: order, error } = await supabase.from('orders').select('id,order_id,product_name,product_image,total_amount,payment_method,payment_status,order_status,created_at,full_address').eq('order_id', orderId).eq('calling_number', callingNumber).maybeSingle();
+  if (error || !order) return NextResponse.json({ error: 'No matching order was found.' }, { status: 404 });
+  const { data: history } = await supabase.from('order_status_history').select('status,note,created_at').eq('order_id', order.id).order('created_at', { ascending: true });
+  return NextResponse.json({ order, history: history ?? [] });
+}
+
 export async function POST(request: Request) {
   if (!supabaseConfigured) return NextResponse.json({ error: 'Supabase is not configured for this environment yet.' }, { status: 503 });
   const body = await request.json().catch(() => null);

@@ -103,13 +103,13 @@ export function AdminStudio() {
       const token = data.session?.access_token ?? '';
       if (token) {
         setAccessToken(token);
-        setSharedMode(true);
       }
     });
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       const token = session?.access_token ?? '';
       setAccessToken(token);
-      setSharedMode(Boolean(token));
+      setSharedMode(false);
+      if (token) setAccessToken(token);
     });
     return () => listener.subscription.unsubscribe();
   }, []);
@@ -135,9 +135,11 @@ export function AdminStudio() {
         const [productResult, orderResult] = await Promise.all([productsResponse.json(), ordersResponse.json()]);
         setProductList(productResult.products);
         setOrders(orderResult.orders);
+        setSharedMode(true);
+        setAuthError('');
         showNotice('Shared catalogue and orders loaded.');
       })
-      .catch((error: Error) => setAuthError(error.message))
+      .catch((error: Error) => { setSharedMode(false); setAuthError(error.message); })
       .finally(() => setLoadingSharedData(false));
   }, [accessToken]);
 

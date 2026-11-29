@@ -17,7 +17,7 @@ export function CommerceStrip() {
 }
 
 export function CategoryRail() {
-  return <section className="category-rail" aria-label="Shop by category"><div className="category-rail__heading"><span className="studio-kicker">Start with your edit</span><span className="category-rail__hint">Swipe to explore <ChevronRight size={14} /></span></div><div className="category-rail__track">{featuredCategories.map((category) => <Link href="#catalog" key={category.label} className="category-chip motion-link" data-magnetic><span className="category-chip__image"><Image src={category.imageUrl} alt="" fill sizes="72px" /></span><span><strong>{category.label}</strong><small>Shop the edit</small></span><ArrowUpRight size={15} /></Link>)}</div></section>;
+  return <section id="categories" className="category-rail" aria-label="Shop by category"><div className="category-rail__heading"><span className="studio-kicker">Start with your edit</span><span className="category-rail__hint">Swipe to explore <ChevronRight size={14} /></span></div><div className="category-rail__track">{featuredCategories.map((category) => <Link href={`/?category=${encodeURIComponent(category.label)}#catalog`} key={category.label} className="category-chip motion-link" data-magnetic><span className="category-chip__image"><Image src={category.imageUrl} alt={`${category.label} category`} fill sizes="72px" /></span><span><strong>{category.label}</strong><small>Shop the edit</small></span><ArrowUpRight size={15} /></Link>)}</div></section>;
 }
 
 export function ShopByMoment({ products }: { products: Product[] }) {

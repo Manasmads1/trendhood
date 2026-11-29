@@ -100,7 +100,8 @@ export function MotionShell({ children }: { children: React.ReactNode }) {
       if (card) card.classList.add('is-focused');
     };
     const clearStage = (event: PointerEvent) => {
-      if (!(event.target as HTMLElement).closest('.studio-card')) {
+      const next = event.relatedTarget as HTMLElement | null;
+      if (!next?.closest('.studio-card')) {
         document.querySelectorAll<HTMLElement>('.studio-card.is-focused').forEach((item) => item.classList.remove('is-focused'));
       }
     };

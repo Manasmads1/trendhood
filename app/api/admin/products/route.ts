@@ -18,7 +18,7 @@ const productSchema = z.object({
 export async function GET(request: Request) {
   const auth = await requireAdmin(request);
   if (auth.response) return auth.response;
-  const { data, error } = await auth.supabase!.from('products').select('*').order('created_at', { ascending: false });
+  const { data, error } = await auth.supabase!.from('products').select('*').eq('is_active', true).order('created_at', { ascending: false });
   if (error) return NextResponse.json({ error: 'Could not load products.' }, { status: 500 });
   return NextResponse.json({ products: (data ?? []).map(productFromRow) });
 }
