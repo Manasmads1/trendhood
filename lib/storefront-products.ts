@@ -7,7 +7,10 @@ export async function getStorefrontProducts(): Promise<Product[]> {
   const supabase = getSupabaseAdmin();
   if (!supabase) return fallbackProducts;
   const { data, error } = await supabase.from('products').select('*').eq('is_active', true).order('created_at', { ascending: false });
-  return error || !data?.length ? fallbackProducts : data.map(productFromRow);
+  if (error || !data?.length) return fallbackProducts;
+  const allowedSlugs = new Set(fallbackProducts.map((product) => product.slug));
+  const liveProducts = data.map(productFromRow).filter((product) => allowedSlugs.has(product.slug));
+  return liveProducts.length ? liveProducts : fallbackProducts;
 }
 
 export async function getStorefrontProduct(slug: string) {

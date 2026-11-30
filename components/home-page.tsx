@@ -13,9 +13,8 @@ import { CategoryRail, CommerceStrip, LovedByEdit, ShopByMoment, SupportIsland }
 
 export function HomePage({ products }: { products: Product[] }) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const heroProduct = products[2] ?? products[0];
+  const heroProduct = products[0];
   const newProducts = products.filter((product) => product.isNew || product.badge === 'New').slice(0, 4);
-  const safeNewProducts = newProducts.length ? newProducts : products.slice(0, 4);
   const winterProducts = products.filter((product) => /winter|ear|scarf|shrug/i.test(`${product.subcategory} ${product.title}`)).slice(0, 4);
   return <div className="studio-page">
     <header className="studio-header" data-reveal="header">
@@ -36,11 +35,11 @@ export function HomePage({ products }: { products: Product[] }) {
 
       <section className="studio-intro" data-reveal="section"><p className="studio-kicker">TrendHood, founded by Soni Bala</p><p className="studio-intro__text">A little less noise.<br /><em>A lot more you.</em></p><div className="studio-intro__side">We look for the pieces that earn their place in your wardrobe: useful, joyful, and easy to reach for again.<br /><Link href="#about" className="motion-link">Our point of view <ArrowUpRight size={15} /></Link></div></section>
 
-      <section id="new" className="studio-feature" data-reveal="section"><div className="studio-section-head"><div><span className="studio-index">01</span><h2>New <em>every week</em></h2></div><a href="#catalog" className="motion-link">View all <ArrowUpRight size={15} /></a></div><div className="studio-feature__grid">{safeNewProducts.map((product) => <ProductCard key={product.id} product={product} featured />)}</div></section>
+      <section id="new" className="studio-feature" data-reveal="section"><div className="studio-section-head"><div><span className="studio-index">01</span><h2>New <em>every week</em></h2></div><a href="#catalog" className="motion-link">View all <ArrowUpRight size={15} /></a></div><div className="studio-feature__grid">{newProducts.map((product) => <ProductCard key={product.id} product={product} featured />)}</div>{newProducts.length === 0 && <p className="catalog-empty">The next new arrivals are being selected. Check back soon.</p>}</section>
 
       <section className="studio-marquee" aria-label="TrendHood message"><div>Wear what makes you <em>feel good.</em> &nbsp; Wear what makes you <em>feel good.</em> &nbsp;</div></section>
 
-      <section className="studio-feature studio-feature--warm" data-reveal="section"><div className="studio-section-head"><div><span className="studio-index">02</span><h2>Winter <em>soft spot</em></h2></div><span className="studio-note">Warm layers, small comforts</span></div><div className="studio-feature__grid">{winterProducts.map((product) => <ProductCard key={product.id} product={product} featured />)}</div></section>
+      <section className="studio-feature studio-feature--warm" data-reveal="section"><div className="studio-section-head"><div><span className="studio-index">02</span><h2>Winter <em>soft spot</em></h2></div><span className="studio-note">Warm layers, small comforts</span></div><div className="studio-feature__grid">{winterProducts.map((product) => <ProductCard key={product.id} product={product} featured />)}</div>{winterProducts.length === 0 && <p className="catalog-empty">Winter finds will appear here when they are added.</p>}</section>
 
       <ShopByMoment products={products} />
 

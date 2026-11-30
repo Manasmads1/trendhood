@@ -21,9 +21,11 @@ export function CategoryRail() {
 }
 
 export function ShopByMoment({ products }: { products: Product[] }) {
+  const firstImage = products[0]?.imageUrl ?? '/category-placeholders/winter-finds.svg';
+  const secondImage = products[1]?.imageUrl ?? '/category-placeholders/jewellery-edit.svg';
   const moments = [
-    { title: 'Shaadi guest edit', note: 'Soft shine, easy drama', image: products.find((product) => product.slug === 'gulabi-cotton-saree')?.imageUrl ?? products[1].imageUrl, tone: 'saffron' },
-    { title: 'Everyday, elevated', note: 'Kurtis, layers & little joys', image: products.find((product) => product.slug === 'saanjh-printed-kurti')?.imageUrl ?? products[0].imageUrl, tone: 'paper' },
+    { title: 'Shaadi guest edit', note: 'Soft shine, easy drama', image: products.find((product) => product.category === 'Clothes')?.imageUrl ?? firstImage, tone: 'saffron' },
+    { title: 'Everyday, elevated', note: 'Kurtis, layers & little joys', image: products.find((product) => product.subcategory === 'Kurtis')?.imageUrl ?? secondImage, tone: 'paper' },
   ];
   return <section className="moment-edit" data-reveal="section"><div className="studio-section-head"><div><span className="studio-index">04</span><h2>Shop by <em>moment</em></h2></div><span className="studio-note">Picked for real plans</span></div><div className="moment-edit__grid">{moments.map((moment) => <Link href="#catalog" className={`moment-card moment-card--${moment.tone} motion-link`} data-magnetic key={moment.title}><div className="moment-card__image"><Image src={moment.image} alt="" fill sizes="(max-width: 700px) 92vw, 45vw" /></div><div className="moment-card__copy"><span className="moment-card__eyebrow"><Sparkles size={13} /> TrendHood edit</span><h3>{moment.title}</h3><p>{moment.note}</p><span className="moment-card__cta">Explore picks <ArrowUpRight size={15} /></span></div></Link>)}</div></section>;
 }
