@@ -55,7 +55,12 @@ type ProductDraft = {
   stockStatus: Product['stockStatus'];
 };
 
-const seedOrders: AdminOrder[] = [];
+const seedOrders: AdminOrder[] = [{
+  id: 'sample-order', orderNumber: 'SAMPLE-0001', name: 'Sample', item: 'Sample product order', amount: 0,
+  method: 'COD', status: 'Order received', paymentStatus: 'pending', callingNumber: '0000000000',
+  whatsappNumber: '0000000000', fullAddress: 'Sample delivery address', specialNote: 'Preview example only — replace with a real customer order.',
+  createdAt: '2026-12-01T00:00:00.000Z', tone: 'sage',
+}];
 
 const emptyDraft: ProductDraft = {
   title: '', slug: '', description: '', category: 'Clothes', subcategory: '', price: '', originalPrice: '', imageUrl: '', stockStatus: 'in_stock',
@@ -119,9 +124,10 @@ export function AdminStudio() {
   useEffect(() => {
     try {
       const savedProducts = window.localStorage.getItem('trendhood-admin-products');
-      const savedOrders = window.localStorage.getItem('trendhood-admin-orders');
       if (savedProducts) setProductList(JSON.parse(savedProducts));
-      if (savedOrders) setOrders(JSON.parse(savedOrders));
+      // Reset the browser-only preview queue so old fake orders cannot reappear.
+      window.localStorage.removeItem('trendhood-admin-orders');
+      setOrders(seedOrders);
     } catch {
       setNotice('Local admin storage is unavailable; changes will last for this session.');
     }
