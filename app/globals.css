@@ -23,6 +23,11 @@ button { cursor:pointer; }
 .motion-link.is-tapping { color:var(--studio-orange) !important; transform:scale(.97); }
 .motion-link.is-tapping::after { content:""; position:absolute; inset:-8px; border:1px solid var(--studio-orange); border-radius:inherit; opacity:0; animation:tap-ring .62s var(--motion-ease); pointer-events:none; }
 .route-transition { min-height:100vh; }
+.product-gallery-rail { min-width:0; }
+.product-gallery-rail__track { display:flex; gap:14px; overflow-x:auto; padding:4px 4px 12px; scroll-snap-type:x mandatory; scrollbar-width:thin; overscroll-behavior-x:contain; }
+.product-gallery-rail__item { position:relative; flex:0 0 min(82vw,620px); aspect-ratio:4/5; overflow:hidden; border:0; border-radius:30px; background:#e7ddd1; scroll-snap-align:start; box-shadow:0 12px 35px rgba(23,20,17,.08); transition:transform .45s var(--motion-ease),box-shadow .45s var(--motion-ease),outline-color .45s ease; }
+.product-gallery-rail__item.is-selected { outline:2px solid var(--studio-orange); outline-offset:3px; }
+.product-gallery-rail__item:hover { transform:translateY(-3px); box-shadow:0 18px 45px rgba(23,20,17,.13); }
 .motion-cursor { position:fixed; z-index:100; top:0; left:0; width:18px; height:18px; border:1px solid var(--studio-orange); border-radius:50%; opacity:0; pointer-events:none; transform:translate3d(calc(var(--cursor-x) - 9px),calc(var(--cursor-y) - 9px),0); transition:opacity .35s ease, width .35s var(--motion-ease), height .35s var(--motion-ease); mix-blend-mode:multiply; }
 html[data-motion="ready"] .motion-cursor { opacity:.72; }
 html[data-motion="ready"] .motion-cursor:hover { width:24px; height:24px; }

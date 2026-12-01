@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { products as fallbackProducts, type Product } from '@/lib/products';
 import { formatINR, storeConfig } from '@/lib/config';
+import { customerPrice } from '@/lib/pricing';
 
 const phoneSchema = z.string().trim().regex(/^(?:\+91[- ]?)?[6-9]\d{9}$/, 'Enter a valid 10-digit Indian mobile number');
 const formSchema = z.object({
@@ -48,7 +49,7 @@ export default function CheckoutPage() {
   const product = useMemo(() => productList.find((item) => item.slug === productSlug), [productList, productSlug]);
   const { register, handleSubmit, watch, setValue, formState: { errors, isSubmitting } } = useForm<CheckoutValues>({ resolver: zodResolver(formSchema), defaultValues: { deliveryType: 'standard', paymentMethod: 'cod', whatsappNumber: '', googleMapsLink: '', specialNote: '' } });
   const deliveryType = watch('deliveryType');
-  const itemTotal = product?.price ?? 0;
+  const itemTotal = product ? customerPrice(product) : 0;
   const deliveryCharge = deliveryType === 'express' ? storeConfig.delivery.express * 100 : storeConfig.delivery.standard * 100;
   const total = itemTotal + deliveryCharge;
 

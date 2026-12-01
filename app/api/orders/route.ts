@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSupabaseAdmin, supabaseConfigured } from '@/lib/supabase-server';
+import { customerPrice } from '@/lib/pricing';
 
 const phone = z.string().trim().regex(/^(?:\+91[- ]?)?[6-9]\d{9}$/);
 const orderSchema = z.object({
@@ -53,7 +54,8 @@ export async function POST(request: Request) {
   if (sequenceError || !orderNumber) return NextResponse.json({ error: 'We could not reserve an order number. Please retry.' }, { status: 500 });
 
   const address = `${parsed.data.houseFlat}, ${parsed.data.street}, ${parsed.data.landmark}, ${parsed.data.city}, ${parsed.data.state} — ${parsed.data.pincode}`;
-  const { data: order, error: orderError } = await supabase.from('orders').insert({ order_id: orderNumber, product_id: product.id, product_name: product.title, product_image: product.image_url, customer_name: parsed.data.fullName, calling_number: parsed.data.callingNumber, whatsapp_number: parsed.data.whatsappNumber, house_flat: parsed.data.houseFlat, street: parsed.data.street, landmark: parsed.data.landmark, city: parsed.data.city, state: parsed.data.state, pincode: parsed.data.pincode, full_address: address, google_maps_link: parsed.data.googleMapsLink || null, special_note: parsed.data.specialNote || null, item_price: product.price, delivery_charge: deliveryCharge, total_amount: product.price + deliveryCharge, delivery_type: parsed.data.deliveryType, payment_method: parsed.data.paymentMethod, payment_status: paymentStatus, order_status: orderStatus }).select('id,order_id,total_amount,order_status,payment_method').single();
+  const itemPrice = customerPrice({ price: Number(product.price) });
+  const { data: order, error: orderError } = await supabase.from('orders').insert({ order_id: orderNumber, product_id: product.id, product_name: product.title, product_image: product.image_url, customer_name: parsed.data.fullName, calling_number: parsed.data.callingNumber, whatsapp_number: parsed.data.whatsappNumber, house_flat: parsed.data.houseFlat, street: parsed.data.street, landmark: parsed.data.landmark, city: parsed.data.city, state: parsed.data.state, pincode: parsed.data.pincode, full_address: address, google_maps_link: parsed.data.googleMapsLink || null, special_note: parsed.data.specialNote || null, item_price: itemPrice, delivery_charge: deliveryCharge, total_amount: itemPrice + deliveryCharge, delivery_type: parsed.data.deliveryType, payment_method: parsed.data.paymentMethod, payment_status: paymentStatus, order_status: orderStatus }).select('id,order_id,total_amount,order_status,payment_method').single();
   if (orderError || !order) return NextResponse.json({ error: 'We could not save the order. Please retry.' }, { status: 500 });
   await supabase.from('order_status_history').insert({ order_id: order.id, status: orderStatus, note: 'Order created from storefront' });
   return NextResponse.json({ order });

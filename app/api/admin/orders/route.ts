@@ -31,6 +31,10 @@ function orderFromRow(row: Record<string, unknown>) {
     status: orderStatusLabel(String(row.order_status)),
     statusCode: String(row.order_status),
     paymentStatus: String(row.payment_status),
+    callingNumber: String(row.calling_number ?? ''),
+    whatsappNumber: String(row.whatsapp_number ?? ''),
+    fullAddress: String(row.full_address ?? ''),
+    specialNote: String(row.special_note ?? ''),
     tone: orderTone(String(row.order_status)),
     createdAt: String(row.created_at),
   };

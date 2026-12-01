@@ -1,11 +1,9 @@
 'use client';
 
 import { AnimatePresence, motion } from 'framer-motion';
-import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 export function MotionShell({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -157,18 +155,7 @@ export function MotionShell({ children }: { children: React.ReactNode }) {
         )}
       </AnimatePresence>
       <div className="motion-cursor" aria-hidden="true" />
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.div
-          key={pathname}
-          className="route-transition"
-          initial={{ opacity: 1, y: 0 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -12 }}
-          transition={{ duration: 0.52, ease: [0.22, 0.8, 0.24, 1] }}
-        >
-          {children}
-        </motion.div>
-      </AnimatePresence>
+      <div className="route-transition">{children}</div>
     </>
   );
 }

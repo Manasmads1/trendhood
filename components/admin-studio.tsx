@@ -34,6 +34,12 @@ type AdminOrder = {
   amount: number;
   method: 'UPI' | 'COD';
   status: string;
+  paymentStatus?: string;
+  callingNumber?: string;
+  whatsappNumber?: string;
+  fullAddress?: string;
+  specialNote?: string;
+  createdAt?: string;
   tone: 'clay' | 'sage' | 'ink';
 };
 
@@ -49,11 +55,7 @@ type ProductDraft = {
   stockStatus: Product['stockStatus'];
 };
 
-const seedOrders: AdminOrder[] = [
-  { id: 'TH-241124-001', name: 'Ananya Mehta', item: 'Awaaz Pocket Earphones', amount: 149900, method: 'UPI', status: 'Payment proof submitted', tone: 'clay' },
-  { id: 'TH-241123-002', name: 'Ritika Sharma', item: 'Saanjh Printed Kurti', amount: 129900, method: 'COD', status: 'Order received', tone: 'sage' },
-  { id: 'TH-241122-003', name: 'Neha Kapoor', item: 'Chaand Drop Earrings', amount: 89900, method: 'UPI', status: 'Payment verified', tone: 'ink' },
-];
+const seedOrders: AdminOrder[] = [];
 
 const emptyDraft: ProductDraft = {
   title: '', slug: '', description: '', category: 'Clothes', subcategory: '', price: '', originalPrice: '', imageUrl: '', stockStatus: 'in_stock',
@@ -154,6 +156,15 @@ export function AdminStudio() {
   }, [orders, sharedMode]);
 
   useEffect(() => {
+    const supabase = getSupabaseBrowser();
+    if (!supabase || !sharedMode || !accessToken) return;
+    const channel = supabase.channel('trendhood-admin-orders').on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => {
+      fetch('/api/admin/orders', { headers: { Authorization: `Bearer ${accessToken}` } }).then((response) => response.ok ? response.json() : null).then((result) => { if (result?.orders) setOrders(result.orders); }).catch(() => undefined);
+    }).subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [accessToken, sharedMode]);
+
+  useEffect(() => {
     if (!notice) return;
     const timeout = window.setTimeout(() => setNotice(''), 3200);
     return () => window.clearTimeout(timeout);
@@ -249,9 +260,9 @@ export function AdminStudio() {
     showNotice(`${product.title} stock status updated.`);
   };
 
-  const updateOrder = async (id: string, status: string, tone: AdminOrder['tone']) => {
+  const updateOrder = async (id: string, status: string, tone: AdminOrder['tone'], paymentStatus: string) => {
     if (sharedMode) {
-      const response = await fetch('/api/admin/orders', { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` }, body: JSON.stringify({ id, status }) });
+      const response = await fetch('/api/admin/orders', { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` }, body: JSON.stringify({ id, status, paymentStatus }) });
       const result = await response.json();
       if (!response.ok) { showNotice(result.error ?? 'Could not update order.'); return; }
       setOrders((current) => current.map((order) => order.id === id ? result.order : order));
@@ -259,13 +270,13 @@ export function AdminStudio() {
       showNotice('Order status updated across the store.');
       return;
     }
-    setOrders((current) => current.map((order) => order.id === id ? { ...order, status, tone } : order));
+    setOrders((current) => current.map((order) => order.id === id ? { ...order, status, tone, paymentStatus } : order));
     setEditingOrderId(null);
     showNotice('Order status updated in this admin browser.');
   };
 
   const downloadOrders = () => {
-    const csv = ['Order ID,Customer,Item,Payment,Amount,Status', ...orders.map((order) => [order.id, order.name, order.item, order.method, order.amount / 100, order.status].map((value) => `"${String(value).replaceAll('"', '""')}"`).join(','))].join('\n');
+    const csv = ['Order ID,Created At,Customer,Calling Number,WhatsApp Number,Item,Payment Method,Payment Status,Amount,Order Status,Address,Special Note', ...orders.map((order) => [order.orderNumber ?? order.id, order.createdAt ?? '', order.name, order.callingNumber ?? '', order.whatsappNumber ?? '', order.item, order.method, order.paymentStatus ?? '', order.amount / 100, order.status, order.fullAddress ?? '', order.specialNote ?? ''].map((value) => `"${String(value).replaceAll('"', '""')}"`).join(','))].join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
@@ -328,10 +339,11 @@ function Field({ label, children, wide = false }: { label: string; children: Rea
   return <label className={`grid gap-2 text-[10px] font-extrabold uppercase tracking-[.1em] text-[#71665f] ${wide ? 'md:col-span-2' : ''}`}>{label}<span className="text-sm font-normal normal-case tracking-normal text-[#171411]">{children}</span></label>;
 }
 
-function OrderRow({ order, editing, onEdit, onSave }: { order: AdminOrder; editing: boolean; onEdit: () => void; onSave: (id: string, status: string, tone: AdminOrder['tone']) => void }) {
+function OrderRow({ order, editing, onEdit, onSave }: { order: AdminOrder; editing: boolean; onEdit: () => void; onSave: (id: string, status: string, tone: AdminOrder['tone'], paymentStatus: string) => void }) {
   const [status, setStatus] = useState(order.status);
   const [tone, setTone] = useState(order.tone);
-  return <div className="grid gap-3 rounded-[18px] border border-black/8 bg-[#fffaf6]/70 p-4 sm:grid-cols-[1.1fr_1.5fr_auto] sm:items-center"><div><p className="text-xs font-extrabold">{order.orderNumber ?? order.id}</p><p className="mt-1 text-[11px] text-[#8b7d75]">{order.name}</p></div><div><p className="text-sm font-bold">{order.item}</p><p className="mt-1 text-[11px] text-[#8b7d75]">{order.method} · {formatINR(order.amount)}</p></div><div className="flex flex-wrap items-center gap-2 sm:justify-end">{editing ? <><select value={status} onChange={(event) => setStatus(event.target.value)} className="rounded-full border border-black/10 bg-white px-3 py-2 text-[10px] font-bold"><option>Payment proof submitted</option><option>Payment verified</option><option>Order received</option><option>Shipped</option><option>Delivered</option><option>Cancelled</option></select><select value={tone} onChange={(event) => setTone(event.target.value as AdminOrder['tone'])} className="rounded-full border border-black/10 bg-white px-3 py-2 text-[10px] font-bold"><option value="clay">Attention</option><option value="sage">Positive</option><option value="ink">Neutral</option></select><button onClick={() => onSave(order.id, status, tone)} className="grid h-9 w-9 place-items-center rounded-full bg-[#171411] text-white" aria-label="Save order"><Save size={14} /></button></> : <><span className={`w-fit rounded-full px-3 py-1 text-[10px] font-bold ${toneClass(order.tone)}`}>{order.status}</span><button onClick={onEdit} className="grid h-8 w-8 place-items-center rounded-full border border-black/10 hover:border-[#ff5400] hover:text-[#ff5400]" aria-label={`Edit ${order.orderNumber ?? order.id}`}><Edit3 size={14} /></button></>}</div></div>;
+  const [paymentStatus, setPaymentStatus] = useState(order.paymentStatus ?? 'pending');
+  return <div className="grid gap-3 rounded-[18px] border border-black/8 bg-[#fffaf6]/70 p-4 sm:grid-cols-[1.1fr_1.5fr_auto] sm:items-center"><div><p className="text-xs font-extrabold">{order.orderNumber ?? order.id}</p><p className="mt-1 text-[11px] text-[#8b7d75]">{order.name}{order.createdAt ? ` · ${new Date(order.createdAt).toLocaleString('en-IN')}` : ''}</p><p className="mt-1 text-[11px] text-[#8b7d75]">{order.callingNumber ?? 'No phone'} · {order.fullAddress ?? 'Address unavailable'}</p></div><div><p className="text-sm font-bold">{order.item}</p><p className="mt-1 text-[11px] text-[#8b7d75]">{order.method} · {order.paymentStatus ?? 'Payment pending'} · {formatINR(order.amount)}</p><p className="mt-1 text-[11px] text-[#8b7d75]">{order.specialNote || 'No customer note'}</p></div><div className="flex flex-wrap items-center gap-2 sm:justify-end">{editing ? <><select value={status} onChange={(event) => setStatus(event.target.value)} className="rounded-full border border-black/10 bg-white px-3 py-2 text-[10px] font-bold"><option>Payment proof submitted</option><option>Payment verified</option><option>Order received</option><option>Booked on Meesho</option><option>Shipped</option><option>Delivered</option><option>Cancelled</option></select><select value={paymentStatus} onChange={(event) => setPaymentStatus(event.target.value)} className="rounded-full border border-black/10 bg-white px-3 py-2 text-[10px] font-bold"><option value="pending">Payment pending</option><option value="awaiting_screenshot">Awaiting screenshot</option><option value="proof_submitted">Proof submitted</option><option value="verified">Payment verified</option><option value="rejected">Payment rejected</option></select><select value={tone} onChange={(event) => setTone(event.target.value as AdminOrder['tone'])} className="rounded-full border border-black/10 bg-white px-3 py-2 text-[10px] font-bold"><option value="clay">Attention</option><option value="sage">Positive</option><option value="ink">Neutral</option></select><button onClick={() => onSave(order.id, status, tone, paymentStatus)} className="grid h-9 w-9 place-items-center rounded-full bg-[#171411] text-white" aria-label="Save order"><Save size={14} /></button></> : <><span className={`w-fit rounded-full px-3 py-1 text-[10px] font-bold ${toneClass(order.tone)}`}>{order.status}</span><button onClick={onEdit} className="grid h-8 w-8 place-items-center rounded-full border border-black/10 hover:border-[#ff5400] hover:text-[#ff5400]" aria-label={`Edit ${order.orderNumber ?? order.id}`}><Edit3 size={14} /></button></>}</div></div>;
 }
 
 function Stat({ icon: Icon, label, value, detail, accent = 'terracotta' }: { icon: typeof Package; label: string; value: string; detail: string; accent?: string }) {

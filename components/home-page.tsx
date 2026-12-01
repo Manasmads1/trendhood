@@ -22,7 +22,7 @@ export function HomePage({ products }: { products: Product[] }) {
       <nav className="studio-nav"><a href="#new">New in</a><a href="#catalog">Shop all</a><a href="#about">About us</a></nav>
       <div className="studio-header__actions"><Link href="/track-order" className="studio-header__track">Track order <ArrowUpRight size={15} /></Link><a href="#catalog" data-cart-target data-motion-target className="studio-menu" aria-label="Open bag"><ShoppingBag size={18} /></a><button className="studio-menu" aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen} aria-controls="homepage-mobile-menu" onClick={() => setMenuOpen((open) => !open)}>{menuOpen ? <X size={21} /> : <Menu size={21} />}</button></div>
     </header>
-    {menuOpen && <div id="homepage-mobile-menu" className="homepage-mobile-menu"><a href="#new" onClick={() => setMenuOpen(false)}>New in</a><a href="#catalog" onClick={() => setMenuOpen(false)}>Shop all</a><a href="#about" onClick={() => setMenuOpen(false)}>About us</a><Link href="/track-order" onClick={() => setMenuOpen(false)}>Track order</Link><Link href="/admin" onClick={() => setMenuOpen(false)}>Owner studio</Link></div>}
+    {menuOpen && <div id="homepage-mobile-menu" className="homepage-mobile-menu"><a href="#new" onClick={() => setMenuOpen(false)}>New in</a><a href="#catalog" onClick={() => setMenuOpen(false)}>Shop all</a><a href="#about" onClick={() => setMenuOpen(false)}>About us</a><Link href="/track-order" onClick={() => setMenuOpen(false)}>Track order</Link></div>}
     <CategoryRail />
 
     <main>
