@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSupabaseAdmin, supabaseConfigured } from '@/lib/supabase-server';
 import { customerPrice } from '@/lib/pricing';
+import { getStorefrontProduct } from '@/lib/storefront-products';
 
 const phone = z.string().trim().regex(/^(?:\+91[- ]?)?[6-9]\d{9}$/);
 const orderSchema = z.object({
@@ -43,9 +44,13 @@ export async function POST(request: Request) {
   const supabase = getSupabaseAdmin();
   if (!supabase) return NextResponse.json({ error: 'Order service is unavailable.' }, { status: 503 });
 
-  const { data: product, error: productError } = await supabase.from('products').select('id,title,image_url,price,stock_status,is_active').eq('slug', parsed.data.productSlug).eq('is_active', true).maybeSingle();
-  if (productError || !product) return NextResponse.json({ error: 'This product is no longer available.' }, { status: 409 });
-  if (product.stock_status !== 'in_stock') return NextResponse.json({ error: 'This product is out of stock.' }, { status: 409 });
+  const { data: databaseProduct, error: productError } = await supabase.from('products').select('id,title,image_url,price,stock_status,is_active').eq('slug', parsed.data.productSlug).eq('is_active', true).maybeSingle();
+  const fallbackProduct = await getStorefrontProduct(parsed.data.productSlug);
+  if (productError && !fallbackProduct) return NextResponse.json({ error: 'This product is no longer available.' }, { status: 409 });
+  if (!databaseProduct && !fallbackProduct) return NextResponse.json({ error: 'This product is no longer available.' }, { status: 409 });
+  if (databaseProduct && databaseProduct.stock_status !== 'in_stock') return NextResponse.json({ error: 'This product is out of stock.' }, { status: 409 });
+  if (!databaseProduct && fallbackProduct?.stockStatus !== 'in_stock') return NextResponse.json({ error: 'This product is out of stock.' }, { status: 409 });
+  const product = databaseProduct ?? { id: null, title: fallbackProduct!.title, image_url: fallbackProduct!.imageUrl, price: fallbackProduct!.price };
 
   const deliveryCharge = parsed.data.deliveryType === 'express' ? 5000 : 0;
   const orderStatus = parsed.data.paymentMethod === 'cod' ? 'order_received_cod' : 'awaiting_payment_screenshot';
