@@ -13,6 +13,7 @@ const updateSchema = z.object({
   originalPrice: z.number().int().positive().nullable().optional(),
   imageUrl: z.string().trim().url().optional(),
   stockStatus: z.enum(['in_stock', 'out_of_stock']).optional(),
+  stockQuantity: z.number().int().min(0).optional(),
   isActive: z.boolean().optional(),
 });
 

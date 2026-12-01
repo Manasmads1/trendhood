@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireAdmin } from '@/lib/admin-server';
 import { productFromRow, productToRow } from '@/lib/admin-data';
+import { products as storefrontProducts } from '@/lib/products';
 
 const productSchema = z.object({
   title: z.string().trim().min(1),
@@ -13,12 +14,18 @@ const productSchema = z.object({
   originalPrice: z.number().int().positive().nullable().optional(),
   imageUrl: z.string().trim().url(),
   stockStatus: z.enum(['in_stock', 'out_of_stock']),
+  stockQuantity: z.number().int().min(0).default(10),
 });
 
 export async function GET(request: Request) {
   const auth = await requireAdmin(request);
   if (auth.response) return auth.response;
-  const { data, error } = await auth.supabase!.from('products').select('*').eq('is_active', true).order('created_at', { ascending: false });
+  const allowedSlugs = new Set(storefrontProducts.map((product) => product.slug));
+  const rows = storefrontProducts.map((product) => productToRow(product));
+  const { error: syncError } = await auth.supabase!.from('products').upsert(rows, { onConflict: 'slug' });
+  if (syncError) return NextResponse.json({ error: 'Could not synchronize the storefront catalogue. Apply the stock quantity migration, then retry.' }, { status: 500 });
+  await auth.supabase!.from('products').update({ is_active: false }).not('slug', 'in', `(${Array.from(allowedSlugs).join(',')})`);
+  const { data, error } = await auth.supabase!.from('products').select('*').eq('is_active', true).in('slug', Array.from(allowedSlugs)).order('created_at', { ascending: false });
   if (error) return NextResponse.json({ error: 'Could not load products.' }, { status: 500 });
   return NextResponse.json({ products: (data ?? []).map(productFromRow) });
 }

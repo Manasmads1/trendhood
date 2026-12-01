@@ -40,6 +40,7 @@ export function productFromRow(row: Record<string, unknown>): Product {
     imageUrl: String(row.image_url ?? ''),
     additionalImages: Array.isArray(row.additional_images) ? row.additional_images.map(String) : undefined,
     stockStatus: row.stock_status === 'out_of_stock' ? 'out_of_stock' : 'in_stock',
+    stockQuantity: Number(row.stock_quantity ?? 10),
     createdAt: String(row.created_at ?? new Date().toISOString()),
   };
 }
@@ -56,6 +57,7 @@ export function productToRow(product: Partial<Product>) {
     image_url: product.imageUrl ?? '',
     additional_images: product.additionalImages ?? [],
     stock_status: product.stockStatus ?? 'in_stock',
+    stock_quantity: product.stockQuantity ?? 10,
     is_active: true,
     is_demo: false,
   };
