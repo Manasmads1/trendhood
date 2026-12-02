@@ -22,6 +22,18 @@ const orderSchema = z.object({
   paymentMethod: z.enum(['cod', 'upi']),
 });
 
+async function reserveOrderNumber(supabase: NonNullable<ReturnType<typeof getSupabaseAdmin>>) {
+  const { data, error } = await supabase.rpc('next_order_id');
+  if (!error && typeof data === 'string' && data.startsWith('ORD-')) return data;
+
+  // Keep checkout available if an older Supabase project has not applied the
+  // sequence migration yet. The unique constraint on orders.order_id remains
+  // the final guard against duplicates; the timestamp keeps this fallback
+  // sortable and practically collision-free across concurrent checkouts.
+  const suffix = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`.toUpperCase();
+  return `ORD-${suffix}`;
+}
+
 export async function GET(request: Request) {
   if (!supabaseConfigured) return NextResponse.json({ error: 'Tracking is unavailable until the order service is connected.' }, { status: 503 });
   const url = new URL(request.url);
@@ -55,8 +67,7 @@ export async function POST(request: Request) {
   const deliveryCharge = parsed.data.deliveryType === 'express' ? 5000 : 0;
   const orderStatus = parsed.data.paymentMethod === 'cod' ? 'order_received_cod' : 'awaiting_payment_screenshot';
   const paymentStatus = parsed.data.paymentMethod === 'cod' ? 'pending' : 'awaiting_screenshot';
-  const { data: orderNumber, error: sequenceError } = await supabase.rpc('next_order_id');
-  if (sequenceError || !orderNumber) return NextResponse.json({ error: 'We could not reserve an order number. Please retry.' }, { status: 500 });
+  const orderNumber = await reserveOrderNumber(supabase);
 
   const address = `${parsed.data.houseFlat}, ${parsed.data.street}, ${parsed.data.landmark}, ${parsed.data.city}, ${parsed.data.state} — ${parsed.data.pincode}`;
   const itemPrice = customerPrice({ price: Number(product.price) });

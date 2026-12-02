@@ -37,8 +37,20 @@ type AdminOrder = {
   paymentStatus?: string;
   callingNumber?: string;
   whatsappNumber?: string;
+  houseFlat?: string;
+  street?: string;
+  landmark?: string;
+  city?: string;
+  state?: string;
+  pincode?: string;
   fullAddress?: string;
+  googleMapsLink?: string;
   specialNote?: string;
+  itemPrice?: number;
+  deliveryCharge?: number;
+  deliveryType?: string;
+  productImage?: string;
+  utrNumber?: string;
   createdAt?: string;
   tone: 'clay' | 'sage' | 'ink';
 };
@@ -164,10 +176,14 @@ export function AdminStudio() {
   useEffect(() => {
     const supabase = getSupabaseBrowser();
     if (!supabase || !sharedMode || !accessToken) return;
-    const channel = supabase.channel('trendhood-admin-orders').on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => {
+    const refreshOrders = () => {
       fetch('/api/admin/orders', { headers: { Authorization: `Bearer ${accessToken}` } }).then((response) => response.ok ? response.json() : null).then((result) => { if (result?.orders) setOrders(result.orders); }).catch(() => undefined);
+    };
+    const channel = supabase.channel('trendhood-admin-orders').on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => {
+      refreshOrders();
     }).subscribe();
-    return () => { void supabase.removeChannel(channel); };
+    const poll = window.setInterval(refreshOrders, 15000);
+    return () => { window.clearInterval(poll); void supabase.removeChannel(channel); };
   }, [accessToken, sharedMode]);
 
   useEffect(() => {
@@ -349,7 +365,7 @@ function OrderRow({ order, editing, onEdit, onSave }: { order: AdminOrder; editi
   const [status, setStatus] = useState(order.status);
   const [tone, setTone] = useState(order.tone);
   const [paymentStatus, setPaymentStatus] = useState(order.paymentStatus ?? 'pending');
-  return <div className="grid gap-3 rounded-[18px] border border-[#0F1B3D]/8 bg-[#FFFFFF]/70 p-4 sm:grid-cols-[1.1fr_1.5fr_auto] sm:items-center"><div><p className="text-xs font-extrabold">{order.orderNumber ?? order.id}</p><p className="mt-1 text-[11px] text-[#0F1B3D]">{order.name}{order.createdAt ? ` · ${new Date(order.createdAt).toLocaleString('en-IN')}` : ''}</p><p className="mt-1 text-[11px] text-[#0F1B3D]">{order.callingNumber ?? 'No phone'} · {order.fullAddress ?? 'Address unavailable'}</p></div><div><p className="text-sm font-bold">{order.item}</p><p className="mt-1 text-[11px] text-[#0F1B3D]">{order.method} · {order.paymentStatus ?? 'Payment pending'} · {formatINR(order.amount)}</p><p className="mt-1 text-[11px] text-[#0F1B3D]">{order.specialNote || 'No customer note'}</p></div><div className="flex flex-wrap items-center gap-2 sm:justify-end">{editing ? <><select value={status} onChange={(event) => setStatus(event.target.value)} className="rounded-full border border-[#0F1B3D]/10 bg-white px-3 py-2 text-[10px] font-bold"><option>Payment proof submitted</option><option>Payment verified</option><option>Order received</option><option>Booked on Meesho</option><option>Shipped</option><option>Delivered</option><option>Cancelled</option></select><select value={paymentStatus} onChange={(event) => setPaymentStatus(event.target.value)} className="rounded-full border border-[#0F1B3D]/10 bg-white px-3 py-2 text-[10px] font-bold"><option value="pending">Payment pending</option><option value="awaiting_screenshot">Awaiting screenshot</option><option value="proof_submitted">Proof submitted</option><option value="verified">Payment verified</option><option value="rejected">Payment rejected</option></select><select value={tone} onChange={(event) => setTone(event.target.value as AdminOrder['tone'])} className="rounded-full border border-[#0F1B3D]/10 bg-white px-3 py-2 text-[10px] font-bold"><option value="clay">Attention</option><option value="sage">Positive</option><option value="ink">Neutral</option></select><button onClick={() => onSave(order.id, status, tone, paymentStatus)} className="grid h-9 w-9 place-items-center rounded-full bg-[#0F1B3D] text-white" aria-label="Save order"><Save size={14} /></button></> : <><span className={`w-fit rounded-full px-3 py-1 text-[10px] font-bold ${toneClass(order.tone)}`}>{order.status}</span><button onClick={onEdit} className="grid h-8 w-8 place-items-center rounded-full border border-[#0F1B3D]/10 hover:border-[#FF3D8B] hover:text-[#FF3D8B]" aria-label={`Edit ${order.orderNumber ?? order.id}`}><Edit3 size={14} /></button></>}</div></div>;
+  return <div className="grid gap-3 rounded-[18px] border border-[#0F1B3D]/8 bg-[#FFFFFF]/70 p-4 sm:grid-cols-[1.1fr_1.5fr_auto] sm:items-center"><div><p className="text-xs font-extrabold">{order.orderNumber ?? order.id}</p><p className="mt-1 text-[11px] text-[#0F1B3D]">{order.name}{order.createdAt ? ` · ${new Date(order.createdAt).toLocaleString('en-IN')}` : ''}</p><p className="mt-1 text-[11px] text-[#0F1B3D]">{order.callingNumber ?? 'No phone'} · {order.fullAddress ?? 'Address unavailable'}</p><p className="mt-1 text-[11px] text-[#0F1B3D]">Billing/delivery: {order.houseFlat}, {order.street}, {order.landmark}, {order.city}, {order.state} · {order.pincode}</p>{order.googleMapsLink && <a href={order.googleMapsLink} target="_blank" rel="noreferrer" className="mt-1 inline-block text-[11px] font-bold text-[#FF3D8B]">Open customer map pin</a>}</div><div><p className="text-sm font-bold">{order.item}</p><p className="mt-1 text-[11px] text-[#0F1B3D]">{order.method} · {order.paymentStatus ?? 'Payment pending'} · {formatINR(order.amount)}</p><p className="mt-1 text-[11px] text-[#0F1B3D]">{order.specialNote || 'No customer note'}</p><p className="mt-1 text-[11px] text-[#0F1B3D]">{order.deliveryType ? `${order.deliveryType} delivery` : 'Delivery'} · Item {formatINR(order.itemPrice ?? order.amount)} · Delivery {formatINR(order.deliveryCharge ?? 0)}{order.utrNumber ? ` · UTR ${order.utrNumber}` : ''}</p></div><div className="flex flex-wrap items-center gap-2 sm:justify-end">{editing ? <><select value={status} onChange={(event) => setStatus(event.target.value)} className="rounded-full border border-[#0F1B3D]/10 bg-white px-3 py-2 text-[10px] font-bold"><option>Payment proof submitted</option><option>Payment verified</option><option>Order received</option><option>Booked on Meesho</option><option>Shipped</option><option>Delivered</option><option>Cancelled</option></select><select value={paymentStatus} onChange={(event) => setPaymentStatus(event.target.value)} className="rounded-full border border-[#0F1B3D]/10 bg-white px-3 py-2 text-[10px] font-bold"><option value="pending">Payment pending</option><option value="awaiting_screenshot">Awaiting screenshot</option><option value="proof_submitted">Proof submitted</option><option value="verified">Payment verified</option><option value="rejected">Payment rejected</option></select><select value={tone} onChange={(event) => setTone(event.target.value as AdminOrder['tone'])} className="rounded-full border border-[#0F1B3D]/10 bg-white px-3 py-2 text-[10px] font-bold"><option value="clay">Attention</option><option value="sage">Positive</option><option value="ink">Neutral</option></select><button onClick={() => onSave(order.id, status, tone, paymentStatus)} className="grid h-9 w-9 place-items-center rounded-full bg-[#0F1B3D] text-white" aria-label="Save order"><Save size={14} /></button></> : <><span className={`w-fit rounded-full px-3 py-1 text-[10px] font-bold ${toneClass(order.tone)}`}>{order.status}</span><button onClick={onEdit} className="grid h-8 w-8 place-items-center rounded-full border border-[#0F1B3D]/10 hover:border-[#FF3D8B] hover:text-[#FF3D8B]" aria-label={`Edit ${order.orderNumber ?? order.id}`}><Edit3 size={14} /></button></>}</div></div>;
 }
 
 function Stat({ icon: Icon, label, value, detail, accent = 'terracotta' }: { icon: typeof Package; label: string; value: string; detail: string; accent?: string }) {
