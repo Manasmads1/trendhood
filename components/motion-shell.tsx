@@ -69,7 +69,7 @@ export function MotionShell({ children }: { children: React.ReactNode }) {
       burst.className = 'click-burst';
       burst.style.left = `${event.clientX}px`;
       burst.style.top = `${event.clientY}px`;
-      burst.style.setProperty('--burst-tone', event.clientX % 2 ? 'var(--studio-orange)' : '#f4a3a3');
+      burst.style.setProperty('--burst-tone', event.clientX % 2 ? 'var(--studio-orange)' : '#FF3D8B');
       document.body.appendChild(burst);
       window.setTimeout(() => burst.remove(), 900);
 
