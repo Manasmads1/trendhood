@@ -338,3 +338,25 @@ button:hover:not(:disabled), a[role="button"]:hover { border-color:#FF3D8B; }
 ::selection { color:#FFFFFF; background:#FF3D8B; }
 .category-chip:hover,.support-island:hover { border-color:#FF3D8B; background:#FFFFFF; }
 .studio-card:hover .studio-card__image-wrap::after { background:linear-gradient(135deg,rgba(255,61,139,.28),transparent 42%,rgba(255,255,255,.08)); }
+
+/* Route-safe contrast and final button behavior. */
+.studio-cta,.studio-card__buy,.moment-card__cta,
+button.bg-\\[\\#0F1B3D\\], a.bg-\\[\\#0F1B3D\\],
+button.bg-\\[\\#FF3D8B\\], a.bg-\\[\\#FF3D8B\\] {
+  background:#0F1B3D !important;
+  color:#FFFFFF !important;
+  border-color:#0F1B3D !important;
+}
+.studio-cta:hover,.studio-card__buy:hover,.moment-card__cta:hover,
+button.bg-\\[\\#0F1B3D\\]:hover, a.bg-\\[\\#0F1B3D\\]:hover,
+button.bg-\\[\\#FF3D8B\\]:hover, a.bg-\\[\\#FF3D8B\\]:hover,
+button.bg-\\[\\#0F1B3D\\]:active, a.bg-\\[\\#0F1B3D\\]:active,
+button.bg-\\[\\#FF3D8B\\]:active, a.bg-\\[\\#FF3D8B\\]:active {
+  background:#FF3D8B !important;
+  color:#FFFFFF !important;
+  border-color:#FF3D8B !important;
+}
+.min-h-screen.bg-\\[\\#FFFFFF\\] { color:#0F1B3D; }
+.min-h-screen.bg-\\[\\#FFFFFF\\] input,
+.min-h-screen.bg-\\[\\#FFFFFF\\] textarea,
+.min-h-screen.bg-\\[\\#FFFFFF\\] select { color:#0F1B3D; }
