@@ -293,7 +293,7 @@ export function AdminStudio() {
     showNotice('Orders CSV downloaded.');
   };
 
-  return <div className="min-h-screen bg-[#0F1B3D]">
+  return <div className="admin-shell min-h-screen bg-[#0F1B3D]">
     <aside className="fixed inset-y-0 left-0 hidden w-[245px] border-r border-[#0F1B3D]/10 bg-[#0F1B3D] p-6 text-[#FFFFFF] lg:block">
       <Link href="/" className="focus-ring motion-link"><BrandLogo /></Link>
       <p className="mt-2 text-[10px] uppercase tracking-[.18em] text-[#FFFFFF]">Owner studio</p>

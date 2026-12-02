@@ -360,3 +360,65 @@ button.bg-\\[\\#FF3D8B\\]:active, a.bg-\\[\\#FF3D8B\\]:active {
 .min-h-screen.bg-\\[\\#FFFFFF\\] input,
 .min-h-screen.bg-\\[\\#FFFFFF\\] textarea,
 .min-h-screen.bg-\\[\\#FFFFFF\\] select { color:#0F1B3D; }
+
+/* Dark-blue route system: every page keeps the navy canvas, with layered blue surfaces for depth. */
+:root {
+  --surface-navy:#0F1B3D;
+  --surface-blue:#162653;
+  --surface-blue-soft:#1C3164;
+  --surface-blue-deep:#0B1430;
+}
+body { background:var(--surface-navy) !important; color:#FFFFFF !important; }
+
+/* White utility surfaces become readable blue panels instead of white flashes between routes. */
+[class*="bg-[#FFFFFF]"] { background-color:var(--surface-blue) !important; color:#FFFFFF !important; }
+[class*="bg-white"] { background-color:var(--surface-blue-soft) !important; color:#FFFFFF !important; }
+[class*="text-[#0F1B3D]"] { color:#FFFFFF !important; }
+[class*="border-[#0F1B3D]"] { border-color:rgba(255,255,255,.22) !important; }
+
+/* Dark route roots and the owner studio use the same continuous visual canvas. */
+.dark-canvas,
+.admin-shell { min-height:100vh; background:var(--surface-navy) !important; color:#FFFFFF !important; }
+.dark-canvas header,
+.admin-shell header { background:rgba(15,27,61,.92) !important; border-color:rgba(255,255,255,.2) !important; }
+.dark-canvas input,
+.dark-canvas textarea,
+.dark-canvas select,
+.admin-shell input,
+.admin-shell textarea,
+.admin-shell select { background:var(--surface-blue-deep) !important; color:#FFFFFF !important; border-color:rgba(255,255,255,.24) !important; }
+.dark-canvas input::placeholder,
+.dark-canvas textarea::placeholder,
+.admin-shell input::placeholder,
+.admin-shell textarea::placeholder { color:rgba(255,255,255,.62) !important; }
+.dark-canvas option,
+.admin-shell option { color:#FFFFFF; background:var(--surface-blue-deep); }
+
+/* Card hierarchy: panels are blue, nested rows are a slightly lighter blue, focus remains pink. */
+.dark-canvas [class*="rounded-"][class*="bg-[#FFFFFF]"],
+.admin-shell [class*="rounded-"][class*="bg-[#FFFFFF]"],
+.admin-shell [class*="rounded-"][class*="bg-white"] { background:var(--surface-blue) !important; color:#FFFFFF !important; border-color:rgba(255,255,255,.2) !important; }
+.admin-shell [class*="bg-[#FFFFFF]/"],
+.admin-shell [class*="bg-white/"] { background:var(--surface-blue-soft) !important; }
+.dark-canvas [class*="shadow-"] { box-shadow:0 18px 60px rgba(0,0,0,.28) !important; }
+
+/* The storefront header, mobile menu, trust band, and support island should not flash white on navigation. */
+.studio-header,
+.homepage-mobile-menu,
+.category-rail,
+.commerce-strip__item,
+.moment-edit,
+.studio-feature--warm,
+.support-island,
+.studio-page footer { background:var(--surface-navy) !important; color:#FFFFFF !important; }
+.homepage-mobile-menu a,
+.category-chip,
+.commerce-strip__icon { background:var(--surface-blue) !important; color:#FFFFFF !important; }
+.studio-page footer { border-color:rgba(255,255,255,.2); }
+.studio-page footer p[class*="text-[#0F1B3D]"] { color:rgba(255,255,255,.72) !important; }
+
+/* White badges are now blue badges with white type; hot pink remains the active signal. */
+[class*="bg-[#FFFFFF]"][class*="rounded-full"],
+[class*="bg-white"][class*="rounded-full"] { background:var(--surface-blue-soft) !important; color:#FFFFFF !important; }
+[class*="bg-[#FFFFFF]"]:hover,
+[class*="bg-white"]:hover { border-color:#FF3D8B !important; }
