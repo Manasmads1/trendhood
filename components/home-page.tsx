@@ -13,7 +13,7 @@ import { CategoryRail, CommerceStrip, LovedByEdit, ShopByMoment, SupportIsland }
 
 export function HomePage({ products }: { products: Product[] }) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const heroProduct = products[0];
+  const heroProduct = products.find((product) => product.slug === 'mens-pink-lavender-plain-hoodie-combo-pack-2') ?? products[0];
   const newProducts = products.filter((product) => product.isNew || product.badge === 'New').slice(0, 4);
   const winterProducts = products.filter((product) => /winter|ear|scarf|shrug/i.test(`${product.subcategory} ${product.title}`)).slice(0, 4);
   return <div className="studio-page">
@@ -28,7 +28,7 @@ export function HomePage({ products }: { products: Product[] }) {
     <main>
       <section className="studio-hero">
         <div className="studio-hero__copy" data-reveal="hero"><p className="studio-kicker"><Sparkles size={13} /> Indian fashion & lifestyle</p><h1>Everyday style,<br /><em>picked for you.</em></h1><p className="studio-hero__lede">Indian clothes, jewellery, accessories, and little lifestyle finds for workdays, weddings, and all the plans between.</p><a href="#catalog" className="studio-cta motion-link">Shop the edit <ArrowDownRight size={18} /></a><div className="hero-buying-note"><span>COD</span><span>UPI</span><span>Easy WhatsApp help</span></div></div>
-        <div className="studio-hero__visual" data-reveal="hero-image" data-magnetic>{heroProduct && <div className="studio-hero__image"><Image src={heroProduct.imageUrl} alt={heroProduct.title} fill priority sizes="(max-width: 700px) 100vw, 52vw" className="studio-cover" /></div>}<div className="studio-hero__caption"><span>01 / 04</span><span>New seasonal edit</span></div></div>
+        <div className="studio-hero__visual" data-reveal="hero-image" data-magnetic>{heroProduct && <div className="studio-hero__image studio-hero__image--hoodie"><Image src={heroProduct.imageUrl} alt={heroProduct.title} fill priority sizes="(max-width: 700px) 100vw, 52vw" className="studio-cover" /></div>}<div className="studio-hero__caption"><span>03 / 04</span><span>Winter soft spot</span></div></div>
       </section>
 
       <CommerceStrip />
