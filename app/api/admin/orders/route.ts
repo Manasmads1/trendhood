@@ -16,6 +16,7 @@ const labelToStatus: Record<string, string> = {
 };
 
 const updateSchema = z.object({
+  id: z.string().uuid(),
   orderStatus: z.enum(['pending', 'order_received_cod', 'awaiting_payment_screenshot', 'payment_proof_submitted', 'payment_verified', 'booked_on_meesho', 'shipped', 'delivered', 'cancelled']).optional(),
   paymentStatus: z.enum(['pending', 'awaiting_screenshot', 'proof_submitted', 'verified', 'rejected']).optional(),
 });
@@ -55,7 +56,7 @@ function orderFromRow(row: Record<string, unknown>) {
 export async function GET(request: Request) {
   const auth = await requireAdmin(request);
   if (auth.response) return auth.response;
-  const { data, error } = await auth.supabase!.from('orders').select('*').order('created_at', { ascending: false });
+  const { data, error } = await auth.supabase!.from('orders').select('id,order_id,product_name,product_image,customer_name,calling_number,whatsapp_number,house_flat,street,landmark,city,state,pincode,full_address,google_maps_link,special_note,item_price,delivery_charge,total_amount,delivery_type,payment_method,payment_status,order_status,utr_number,created_at').order('created_at', { ascending: false }).limit(500);
   if (error) return NextResponse.json({ error: 'Could not load orders.' }, { status: 500 });
   return NextResponse.json({ orders: (data ?? []).map(orderFromRow) });
 }
@@ -64,17 +65,17 @@ export async function PATCH(request: Request) {
   const auth = await requireAdmin(request);
   if (auth.response) return auth.response;
   const body = await request.json().catch(() => null) as { id?: string; status?: string; paymentStatus?: string } | null;
-  const parsed = updateSchema.safeParse({ orderStatus: body?.status ? labelToStatus[body.status] : undefined, paymentStatus: body?.paymentStatus });
-  if (!parsed.success || !body?.id || (!parsed.data.orderStatus && !parsed.data.paymentStatus)) {
+  const parsed = updateSchema.safeParse({ id: body?.id, orderStatus: body?.status ? labelToStatus[body.status] : undefined, paymentStatus: body?.paymentStatus });
+  if (!parsed.success || (!parsed.data.orderStatus && !parsed.data.paymentStatus)) {
     return NextResponse.json({ error: 'Choose an order update first.' }, { status: 400 });
   }
   const updates: Record<string, string> = {};
   if (parsed.data.orderStatus) updates.order_status = parsed.data.orderStatus;
   if (parsed.data.paymentStatus) updates.payment_status = parsed.data.paymentStatus;
-  const { data, error } = await auth.supabase!.from('orders').update(updates).eq('id', body.id).select('*').single();
+  const { data, error } = await auth.supabase!.from('orders').update(updates).eq('id', parsed.data.id).select('id,order_id,product_name,product_image,customer_name,calling_number,whatsapp_number,house_flat,street,landmark,city,state,pincode,full_address,google_maps_link,special_note,item_price,delivery_charge,total_amount,delivery_type,payment_method,payment_status,order_status,utr_number,created_at').single();
   if (error) return NextResponse.json({ error: 'Could not update this order.' }, { status: 500 });
   if (parsed.data.orderStatus) {
-    await auth.supabase!.from('order_status_history').insert({ order_id: body.id, status: parsed.data.orderStatus, note: 'Updated from owner studio', changed_by: auth.user!.id });
+    await auth.supabase!.from('order_status_history').insert({ order_id: parsed.data.id, status: parsed.data.orderStatus, note: 'Updated from owner studio', changed_by: auth.user!.id });
   }
   return NextResponse.json({ order: orderFromRow(data) });
 }

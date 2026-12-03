@@ -4,9 +4,9 @@ import { requireAdmin } from '@/lib/admin-server';
 import { productFromRow, productToRow } from '@/lib/admin-data';
 
 const updateSchema = z.object({
-  title: z.string().trim().min(1).optional(),
+  title: z.string().trim().min(1).max(160).optional(),
   slug: z.string().trim().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).optional(),
-  description: z.string().trim().min(1).optional(),
+  description: z.string().trim().min(1).max(5000).optional(),
   category: z.enum(['Clothes', 'Trending Wears', 'Accessories', 'Jewellery', 'Electronics']).optional(),
   subcategory: z.string().trim().min(1).optional(),
   price: z.number().int().positive().optional(),
@@ -20,6 +20,7 @@ const updateSchema = z.object({
 export async function PATCH(request: Request, { params }: { params: { id: string } }) {
   const auth = await requireAdmin(request);
   if (auth.response) return auth.response;
+  if (!z.string().uuid().safeParse(params.id).success) return NextResponse.json({ error: 'Invalid product identifier.' }, { status: 400 });
   const parsed = updateSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Please check the product fields.' }, { status: 400 });
   const row = productToRow({ ...parsed.data, originalPrice: parsed.data.originalPrice ?? undefined });
@@ -33,6 +34,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
 export async function DELETE(request: Request, { params }: { params: { id: string } }) {
   const auth = await requireAdmin(request);
   if (auth.response) return auth.response;
+  if (!z.string().uuid().safeParse(params.id).success) return NextResponse.json({ error: 'Invalid product identifier.' }, { status: 400 });
   const { error } = await auth.supabase!.from('products').update({ is_active: false }).eq('id', params.id);
   if (error) return NextResponse.json({ error: 'Could not archive this product.' }, { status: 500 });
   return NextResponse.json({ ok: true });

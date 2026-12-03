@@ -5,11 +5,11 @@ import { productFromRow, productToRow } from '@/lib/admin-data';
 import { products as storefrontProducts } from '@/lib/products';
 
 const productSchema = z.object({
-  title: z.string().trim().min(1),
+  title: z.string().trim().min(1).max(160),
   slug: z.string().trim().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
-  description: z.string().trim().min(1),
+  description: z.string().trim().min(1).max(5000),
   category: z.enum(['Clothes', 'Trending Wears', 'Accessories', 'Jewellery', 'Electronics']),
-  subcategory: z.string().trim().min(1),
+  subcategory: z.string().trim().min(1).max(100),
   price: z.number().int().positive(),
   originalPrice: z.number().int().positive().nullable().optional(),
   imageUrl: z.string().trim().url(),
